@@ -414,7 +414,7 @@
         <!-- ផ្នែកតម្រងស្វែងរក (Filter & Search Bar) -->
         <div class="filter-action-bar no-print">
             <div class="row g-3 align-items-end">
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <label class="form-label">ស្វែងរកកុងតឺន័រ/កូដ/នាវា</label>
                     <input type="text" class="form-control" id="searchContainer" placeholder="បញ្ចូលលេខ ឬឈ្មោះនាវា...">
                 </div>
@@ -431,6 +431,22 @@
                         <option value="ពី VN មក បាវិត">ពី VN មក បាវិត</option>
                     </select>
                 </div>
+                <!-- 🟢 បន្ថែមតម្រងត្រងតាម ស្ថានភាព (Filter Status) -->
+                <div class="col-md-2">
+                    <label class="form-label">ស្ថានភាព</label>
+                    <select class="form-select" id="filterStatus" onchange="loadCargoGates()">
+                        <option value="">-- ទាំងអស់ --</option>
+                        <option value="COMING">COMING</option>
+                        <option value="ទូរនៅលើកាប៉ាល (On board)">ទូរនៅលើកាប៉ាល (On board)</option>
+                        <option value="Berthing">Berthing</option>
+                        <option value="Departed">Departed</option>
+                        <option value="បានមកដល់ភ្នំពេញ">បានមកដល់ភ្នំពេញ</option>
+                        <option value="បានមកដល់បាវិត">បានមកដល់បាវិត</option>
+                        <option value="បានមកដល់ផែ">បានមកដល់ផែ</option>
+                        <option value="ទូរ CY (SHV)">ទូរ CY (SHV)</option>
+                        <option value="Delivered">Delivered</option>
+                    </select>
+                </div>
                 <div class="col-md-2">
                     <label class="form-label">ចាប់ពីថ្ងៃទី</label>
                     <input type="date" class="form-control" id="filterFrom">
@@ -439,7 +455,7 @@
                     <label class="form-label">ដល់ថ្ងៃទី</label>
                     <input type="date" class="form-control" id="filterTo">
                 </div>
-                <div class="col-md-3 d-flex gap-2 justify-content-end flex-wrap">
+                <div class="col-md-2 d-flex gap-2 justify-content-end flex-wrap">
                     <button class="btn btn-action-custom btn-filter flex-fill" onclick="loadCargoGates()">
                         <i class="fa-solid fa-magnifying-glass"></i> ស្វែងរក
                     </button>
@@ -814,17 +830,20 @@
             
             const searchContainerInput = document.getElementById('searchContainer');
             const filterPodSelect = document.getElementById('filterPod');
+            const filterStatusSelect = document.getElementById('filterStatus');
             const filterFromInput = document.getElementById('filterFrom');
             const filterToInput = document.getElementById('filterTo');
 
             const searchVal = searchContainerInput ? searchContainerInput.value.trim().toLowerCase() : '';
             const filterPodVal = filterPodSelect ? filterPodSelect.value : '';
+            const filterStatusVal = filterStatusSelect ? filterStatusSelect.value : '';
             const fromDateVal = filterFromInput ? filterFromInput.value : '';
             const toDateVal = filterToInput ? filterToInput.value : '';
 
             let filteredData = data.filter(item => {
                 let matchesSearch = true;
                 let matchesPod = true;
+                let matchesStatus = true;
                 let matchesDate = true;
                 let notExpiredDelivered = true;
 
@@ -856,13 +875,18 @@
                     if (itemPod !== filterPodVal) matchesPod = false;
                 }
 
+                // 🟢 ត្រងតាម ស្ថានភាព (Status)
+                if (filterStatusVal) {
+                    if ((item.status || '') !== filterStatusVal) matchesStatus = false;
+                }
+
                 if (fromDateVal || toDateVal) {
                     const itemDate = item.gate_date ? item.gate_date.split('T')[0] : '';
                     if (fromDateVal && itemDate < fromDateVal) matchesDate = false;
                     if (toDateVal && itemDate > toDateVal) matchesDate = false;
                 }
 
-                return matchesSearch && matchesPod && matchesDate;
+                return matchesSearch && matchesPod && matchesStatus && matchesDate;
             });
 
             allCargoData = filteredData; 
@@ -934,8 +958,11 @@
                     item.status = currentStatus;
                 }
 
+                // 🟢 កំណត់ពណ៌ Badge ស្ថានភាព ( status: COMING ហាយឡាយពណ៌ខៀវ )
                 let statusBadgeClass = 'bg-secondary';
-                if (currentStatus === 'Berthing') {
+                if (currentStatus === 'COMING') {
+                    statusBadgeClass = 'bg-primary text-white'; // 🔵 ហាយឡាយពណ៌ខៀវសម្រាប់ COMING
+                } else if (currentStatus === 'Berthing') {
                     statusBadgeClass = 'bg-warning text-dark';
                 } else if (currentStatus === 'Departed') {
                     statusBadgeClass = 'bg-dark text-white';
@@ -1297,11 +1324,13 @@
     function resetFilter() {
         const searchCont = document.getElementById('searchContainer');
         const fPod = document.getElementById('filterPod');
+        const fStatus = document.getElementById('filterStatus');
         const fFrom = document.getElementById('filterFrom');
         const fTo = document.getElementById('filterTo');
 
         if (searchCont) searchCont.value = '';
         if (fPod) fPod.value = '';
+        if (fStatus) fStatus.value = '';
         if (fFrom) fFrom.value = '';
         if (fTo) fTo.value = '';
         loadCargoGates();
