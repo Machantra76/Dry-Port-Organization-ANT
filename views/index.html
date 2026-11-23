@@ -2,7 +2,8 @@
 <html lang="km">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- 🟢 កែសម្រួល Viewport ឱ្យត្រូវជាមួយអេក្រង់ទូរស័ព្ទគ្រប់ប្រភេទ (រួមទាំងត្រចៀកកាមេរ៉ា iPhone/Android) -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>រចនាសម្ព័ន្ធស្ថាប័នផែស្ងួត អេអិនធី - Dry Port Organization Chart & Workflow Dashboard ANT</title>
     
     <!-- PWA App Metadata & Icons Support -->
@@ -26,6 +27,10 @@
             --border-color: #e2e8f0;
         }
 
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             font-family: 'Kantumruy Pro', sans-serif;
             background: linear-gradient(rgba(15, 23, 42, 0.45), rgba(15, 23, 42, 0.45)), url('/views/bg.jpg') no-repeat center center fixed;
@@ -37,6 +42,9 @@
             margin: 0;
             padding: 0;
             min-height: 100vh;
+            /* 🟢 គម្លាតសុវត្ថិភាពសម្រាប់អេក្រង់ទូរស័ព្ទ (Safe Area) */
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
         }
 
         header {
@@ -48,6 +56,7 @@
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
+            gap: 10px;
         }
 
         .header-left-group {
@@ -140,6 +149,7 @@
             z-index: 1000;
             padding: 15px;
             box-sizing: border-box;
+            overflow-y: auto;
         }
 
         .auth-card {
@@ -150,6 +160,7 @@
             max-width: 400px;
             box-shadow: 0 10px 25px rgba(0,0,0,0.3);
             text-align: center;
+            margin: auto;
         }
 
         .auth-logo {
@@ -413,26 +424,61 @@
             body {
                 background-attachment: scroll;
             }
+
             header {
-                padding: 10px 15px;
+                padding: 12px 15px;
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
             }
+
+            .header-left-group {
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .header-logo {
+                width: 45px;
+                height: 45px;
+            }
+
             header .header-title h1 {
-                font-size: 14px;
+                font-size: 15px;
+                line-height: 1.4;
             }
+
             header .header-title p {
-                font-size: 9px;
+                font-size: 10px;
             }
+
+            .user-info {
+                width: 100%;
+                justify-content: center;
+                margin-top: 5px;
+                padding: 8px;
+            }
+
             .main-layout {
-                padding: 0 10px;
+                padding: 0 15px;
                 margin: 15px auto;
                 justify-content: center;
             }
+
             .right-cards-container {
                 max-width: 100%;
             }
+
             .auth-card {
-                padding: 20px;
-                max-width: 330px;
+                padding: 22px 18px;
+                max-width: 92%;
+            }
+
+            .role-km {
+                font-size: 13.5px;
+            }
+
+            .role-en {
+                font-size: 10.5px;
             }
         }
     </style>
