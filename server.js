@@ -819,6 +819,71 @@ app.get('/api/users', async (req, res) => {
     }
 });
 
+// 🌟 API Route: បុគ្គលិកប្តូរពាក្យសម្ងាត់ដោយខ្លួនឯង (Change Password)
+app.put('/api/users/:id/change-password', async (req, res) => {
+    const { id } = req.params;
+    const { oldPassword, newPassword } = req.body;
+
+    if (!oldPassword || !newPassword) {
+        return res.status(400).json({ success: false, error: 'សូមបញ្ចូលពាក្យសម្ងាត់ចាស់ និងពាក្យសម្ងាត់ថ្មី!' });
+    }
+
+    try {
+        const userResult = await pool.query('SELECT id, username, password FROM system_users WHERE id = $1', [id]);
+        if (userResult.rows.length === 0) {
+            return res.status(404).json({ success: false, error: 'រកមិនឃើញគណនីនេះទេ!' });
+        }
+
+        const user = userResult.rows[0];
+        if (user.password !== oldPassword) {
+            return res.status(401).json({ success: false, error: 'ពាក្យសម្ងាត់បច្ចុប្បន្នមិនត្រឹមត្រូវ!' });
+        }
+
+        await pool.query('UPDATE system_users SET password = $1 WHERE id = $2', [newPassword, id]);
+
+        await pool.query(
+            'INSERT INTO activity_logs (username, action_type, details) VALUES ($1, $2, $3)',
+            [user.username, 'CHANGE_PASSWORD', `បានប្តូរពាក្យសម្ងាត់គណនី (User ID: ${id})`]
+        ).catch(() => {});
+
+        res.json({ success: true, message: 'បានប្តូរពាក្យសម្ងាត់ថ្មីដោយជោគជ័យ!' });
+    } catch (err) {
+        console.error('Error changing password:', err);
+        res.status(500).json({ success: false, error: 'មានបញ្ហាក្នុងការផ្លាស់ប្តូរពាក្យសម្ងាត់!' });
+    }
+});
+
+// 🌟 API Route: Admin Reset ពាក្យសម្ងាត់ឱ្យបុគ្គលិក (Reset Password)
+app.put('/api/users/:id/reset-password', async (req, res) => {
+    const { id } = req.params;
+    const { newPassword } = req.body;
+
+    if (!newPassword) {
+        return res.status(400).json({ success: false, error: 'សូមបញ្ចូលពាក្យសម្ងាត់ថ្មី!' });
+    }
+
+    try {
+        const result = await pool.query(
+            'UPDATE system_users SET password = $1 WHERE id = $2 RETURNING id, username;',
+            [newPassword, id]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({ success: false, error: 'រកមិនឃើញគណនីនេះទេ!' });
+        }
+
+        await pool.query(
+            'INSERT INTO activity_logs (username, action_type, details) VALUES ($1, $2, $3)',
+            ['ADMIN', 'RESET_PASSWORD', `Admin បាន Reset ពាក្យសម្ងាត់សម្រាប់គណនី ${result.rows[0].username} (ID: ${id})`]
+        ).catch(() => {});
+
+        res.json({ success: true, message: 'បាន Reset ពាក្យសម្ងាត់ដោយជោគជ័យ!' });
+    } catch (err) {
+        console.error('Error resetting password:', err);
+        res.status(500).json({ success: false, error: 'មានបញ្ហាក្នុងការ Reset ពាក្យសម្ងាត់!' });
+    }
+});
+
 // ==========================================
 // API Routes: ប្រវត្តិសកម្មភាពប្រព័ន្ធ (Activity Logs APIs)
 // ==========================================
