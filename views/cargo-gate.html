@@ -256,7 +256,7 @@
             background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 10' preserveAspectRatio='none'%3E%3Cpath d='M0 3 Q 20 0, 40 3 T 80 3 T 120 3 T 160 3 L 160 10 L 0 10 Z' fill='%23ffffff' fill-opacity='0.38'/%3E%3Cpath d='M0 6 Q 20 3, 40 6 T 80 6 T 120 6 T 160 6 L 160 10 L 0 10 Z' fill='%230c4a6e' fill-opacity='0.28'/%3E%3C/svg%3E");
             background-size: 80px 100%;
             background-repeat: repeat-x;
-            animation: realSeaWaveScroll 2.2s linear infinite;
+            animation: realSeaWaveScroll 3.2s linear infinite;
         }
         .sea-water-surface::after {
             content: "";
@@ -267,7 +267,7 @@
             height: 2px;
             background: linear-gradient(90deg, rgba(255,255,255,0.2), rgba(255,255,255,0.85), rgba(255,255,255,0.2));
             background-size: 200% 100%;
-            animation: seaSunlightShimmer 2.6s ease-in-out infinite;
+            animation: seaSunlightShimmer 3.6s ease-in-out infinite;
         }
         .sea-ship-mover {
             position: absolute;
@@ -282,7 +282,7 @@
             height: auto;
             display: block;
             transform-origin: 50% 90%;
-            animation: realShipBobbing 2.5s ease-in-out infinite;
+            animation: realShipBobbing 5s ease-in-out infinite;
             filter: drop-shadow(0 2px 2px rgba(12, 74, 110, 0.32));
         }
         .sea-water-crest-overlay {
@@ -309,19 +309,19 @@
         }
         @keyframes realShipBobbing {
             0% {
-                transform: translateY(0px) rotate(-2.8deg);
+                transform: translateY(0px) rotate(-1.8deg);
             }
             25% {
-                transform: translateY(-2px) rotate(1.4deg);
+                transform: translateY(-1.5px) rotate(0.9deg);
             }
             50% {
-                transform: translateY(0.8px) rotate(2.8deg);
+                transform: translateY(0.6px) rotate(1.8deg);
             }
             75% {
-                transform: translateY(-1.8px) rotate(-1.4deg);
+                transform: translateY(-1.2px) rotate(-0.9deg);
             }
             100% {
-                transform: translateY(0px) rotate(-2.8deg);
+                transform: translateY(0px) rotate(-1.8deg);
             }
         }
 
