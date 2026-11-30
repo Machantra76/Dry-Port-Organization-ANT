@@ -223,15 +223,13 @@
             box-shadow: inset 0 1px 1px rgba(0,0,0,0.1);
         }
 
-        /* 🌟 ផ្ទៃទឹកសមុទ្រពេញ Column និងកប៉ាល់អណ្តែតលើផ្ទៃទឹកដូចពិតៗ */
+        /* 🌟 ផ្ទៃទឹកសមុទ្រតូចល្មមពេញ Column និងកប៉ាល់អណ្តែតលើផ្ទៃទឹកដូចពិតៗ */
         .sea-column-stage {
             position: relative;
             width: 100%;
-            height: 36px;
-            margin-top: 4px;
-            margin-bottom: 4px;
-            border-radius: 8px;
-            background: linear-gradient(180deg, rgba(224, 242, 254, 0.35) 0%, rgba(186, 230, 253, 0.55) 68%, rgba(2, 132, 199, 0.25) 100%);
+            height: 28px;
+            margin-top: 6px;
+            margin-bottom: 2px;
             overflow: visible;
         }
         .sea-water-surface {
@@ -240,11 +238,11 @@
             right: 0;
             bottom: 0;
             width: 100%;
-            height: 15px;
-            border-radius: 6px;
-            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 52%, #0369a1 100%);
-            border-top: 1.5px solid #e0f2fe;
-            box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.45), 0 2px 6px rgba(3, 105, 161, 0.32);
+            height: 8px;
+            border-radius: 999px;
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 55%, #0369a1 100%);
+            border-top: 1px solid #e0f2fe;
+            box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.45), 0 1px 4px rgba(3, 105, 161, 0.28);
             overflow: hidden;
             z-index: 1;
         }
@@ -254,8 +252,8 @@
             top: -1px;
             left: 0;
             width: 200%;
-            height: 16px;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 16' preserveAspectRatio='none'%3E%3Cpath d='M0 5 Q 20 0, 40 5 T 80 5 T 120 5 T 160 5 L 160 16 L 0 16 Z' fill='%23ffffff' fill-opacity='0.35'/%3E%3Cpath d='M0 10 Q 20 5, 40 10 T 80 10 T 120 10 T 160 10 L 160 16 L 0 16 Z' fill='%230c4a6e' fill-opacity='0.32'/%3E%3C/svg%3E");
+            height: 9px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 10' preserveAspectRatio='none'%3E%3Cpath d='M0 3 Q 20 0, 40 3 T 80 3 T 120 3 T 160 3 L 160 10 L 0 10 Z' fill='%23ffffff' fill-opacity='0.38'/%3E%3Cpath d='M0 6 Q 20 3, 40 6 T 80 6 T 120 6 T 160 6 L 160 10 L 0 10 Z' fill='%230c4a6e' fill-opacity='0.28'/%3E%3C/svg%3E");
             background-size: 80px 100%;
             background-repeat: repeat-x;
             animation: realSeaWaveScroll 2.2s linear infinite;
@@ -266,26 +264,26 @@
             top: 0;
             left: 0;
             right: 0;
-            height: 3px;
-            background: linear-gradient(90deg, rgba(255,255,255,0.25), rgba(255,255,255,0.85), rgba(255,255,255,0.25));
+            height: 2px;
+            background: linear-gradient(90deg, rgba(255,255,255,0.2), rgba(255,255,255,0.85), rgba(255,255,255,0.2));
             background-size: 200% 100%;
             animation: seaSunlightShimmer 2.6s ease-in-out infinite;
         }
         .sea-ship-mover {
             position: absolute;
-            bottom: 9px;
+            bottom: 4px;
             transform: translateX(-50%);
             transition: left 0.6s ease;
             z-index: 4;
             pointer-events: none;
         }
         .sea-ship-mover .container-vehicle-img {
-            width: 44px;
+            width: 38px;
             height: auto;
             display: block;
-            transform-origin: 50% 88%;
+            transform-origin: 50% 90%;
             animation: realShipBobbing 2.5s ease-in-out infinite;
-            filter: drop-shadow(0 3px 3px rgba(12, 74, 110, 0.35));
+            filter: drop-shadow(0 2px 2px rgba(12, 74, 110, 0.32));
         }
         .sea-water-crest-overlay {
             position: absolute;
@@ -293,10 +291,10 @@
             right: 0;
             bottom: 0;
             width: 100%;
-            height: 6px;
-            border-bottom-left-radius: 6px;
-            border-bottom-right-radius: 6px;
-            background: linear-gradient(180deg, rgba(56, 189, 248, 0.15) 0%, rgba(3, 105, 161, 0.52) 100%);
+            height: 3px;
+            border-bottom-left-radius: 999px;
+            border-bottom-right-radius: 999px;
+            background: linear-gradient(180deg, rgba(56, 189, 248, 0.1) 0%, rgba(3, 105, 161, 0.45) 100%);
             pointer-events: none;
             z-index: 5;
         }
@@ -311,19 +309,19 @@
         }
         @keyframes realShipBobbing {
             0% {
-                transform: translateY(0px) rotate(-3deg);
+                transform: translateY(0px) rotate(-2.8deg);
             }
             25% {
-                transform: translateY(-2.5px) rotate(1.5deg);
+                transform: translateY(-2px) rotate(1.4deg);
             }
             50% {
-                transform: translateY(1px) rotate(3.2deg);
+                transform: translateY(0.8px) rotate(2.8deg);
             }
             75% {
-                transform: translateY(-2px) rotate(-1.5deg);
+                transform: translateY(-1.8px) rotate(-1.4deg);
             }
             100% {
-                transform: translateY(0px) rotate(-3deg);
+                transform: translateY(0px) rotate(-2.8deg);
             }
         }
 
