@@ -222,13 +222,44 @@
             margin-bottom: 14px;
             box-shadow: inset 0 1px 1px rgba(0,0,0,0.1);
         }
+        /* 🌟 ផ្ទៃទឹកសមុទ្រដែលមានរលកសម្រាប់ផ្លូវទឹក */
+        .progress-container.ocean-track {
+            height: 11px;
+            border-radius: 999px;
+            background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 100%);
+            border: 1px solid #7dd3fc;
+            box-shadow: inset 0 1px 2px rgba(2, 132, 199, 0.22);
+        }
         .progress-bar-ocean {
+            position: relative;
             height: 100%;
-            border-radius: 3px;
-            background: linear-gradient(90deg, #0284c7, #0ea5e9, #38bdf8);
-            background-size: 200% 100%;
-            animation: waveMotion 3s linear infinite;
+            border-radius: 999px;
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 55%, #0369a1 100%);
+            overflow: hidden;
             transition: width 0.6s ease;
+            box-shadow: 0 1px 3px rgba(2, 132, 199, 0.35);
+        }
+        .progress-bar-ocean::before {
+            content: "";
+            position: absolute;
+            top: -3px;
+            left: 0;
+            width: 200%;
+            height: 14px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 16' preserveAspectRatio='none'%3E%3Cpath d='M0 8 Q 15 1, 30 8 T 60 8 T 90 8 T 120 8 L 120 16 L 0 16 Z' fill='%23ffffff' fill-opacity='0.35'/%3E%3Cpath d='M0 10 Q 15 5, 30 10 T 60 10 T 90 10 T 120 10 L 120 16 L 0 16 Z' fill='%237dd3fc' fill-opacity='0.45'/%3E%3C/svg%3E");
+            background-size: 60px 100%;
+            background-repeat: repeat-x;
+            animation: oceanWaveScroll 2.2s linear infinite;
+        }
+        .progress-bar-ocean::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.65);
+            animation: oceanFoamPulse 1.8s ease-in-out infinite;
         }
         .progress-bar-road {
             height: 100%;
@@ -240,12 +271,45 @@
             0% { background-position: 0% 0%; }
             100% { background-position: 200% 0%; }
         }
+        @keyframes oceanWaveScroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-60px); }
+        }
+        @keyframes oceanFoamPulse {
+            0%, 100% { opacity: 0.45; }
+            50% { opacity: 0.95; }
+        }
+        @keyframes shipWaveMotion {
+            0% {
+                transform: translateY(0px) rotate(-3.5deg);
+            }
+            25% {
+                transform: translateY(-2.5px) rotate(1deg);
+            }
+            50% {
+                transform: translateY(0.5px) rotate(3.5deg);
+            }
+            75% {
+                transform: translateY(-2px) rotate(-1deg);
+            }
+            100% {
+                transform: translateY(0px) rotate(-3.5deg);
+            }
+        }
         .vehicle-icon-wrapper {
             position: absolute;
             top: -16px;
             transform: translateX(-50%);
             transition: left 0.6s ease;
             z-index: 5;
+        }
+        .vehicle-icon-wrapper.ship-wrapper {
+            top: -21px;
+        }
+        .vehicle-icon-wrapper.ship-wrapper .container-vehicle-img {
+            width: 40px;
+            animation: shipWaveMotion 2s ease-in-out infinite;
+            transform-origin: center bottom;
         }
         .container-vehicle-img {
             width: 36px;
@@ -264,6 +328,11 @@
             .no-print { display: none !important; }
             body { background: white; }
             .main-container { box-shadow: none; padding: 0; }
+            .progress-bar-ocean::before,
+            .progress-bar-ocean::after,
+            .vehicle-icon-wrapper.ship-wrapper .container-vehicle-img {
+                animation: none !important;
+            }
         }
     </style>
 </head>
@@ -1024,7 +1093,9 @@
                     `;
                 }
 
+                const progressContainerClass = progressInfo.isRoad ? 'progress progress-container' : 'progress progress-container ocean-track';
                 const progressBarClass = progressInfo.isRoad ? 'progress-bar-road' : 'progress-bar-ocean';
+                const wrapperClass = progressInfo.isRoad ? 'vehicle-icon-wrapper' : 'vehicle-icon-wrapper ship-wrapper';
 
                 const row = `
                     <tr>
@@ -1040,9 +1111,9 @@
                         </td>
                         <td>${formattedDate}</td>
                         <td>
-                            <div class="progress progress-container">
+                            <div class="${progressContainerClass}">
                                 <div class="${progressBarClass}" style="width: ${progressInfo.percent}%;"></div>
-                                <div class="vehicle-icon-wrapper" style="left: ${progressInfo.percent}%;" title="${progressInfo.percent}%">
+                                <div class="${wrapperClass}" style="left: ${progressInfo.percent}%;" title="${progressInfo.percent}%">
                                     ${vehicleIconHtml}
                                 </div>
                             </div>
