@@ -242,6 +242,13 @@
             border: 1px solid #10b981;
         }
 
+        .badge-completed-days {
+            background-color: #d1fae5;
+            color: #065f46;
+            font-weight: 700;
+            border: 1px solid #10b981;
+        }
+
         .btn-action {
             padding: 5px 8px;
             border-radius: 6px;
@@ -507,19 +514,34 @@
             }
         }
 
+        function isDutyPaidStatus(item) {
+            const raw = String(item.customs_status || item.status || '').toLowerCase();
+            return raw.includes('បានបង់ពន្ធរួច') || raw.includes('duty paid') || raw.includes('released');
+        }
+
         function calculateDaysInBonded(item) {
             const rawDate = item.record_date || item.date || item.created_at || item.in_date || item.entry_date;
             if (!rawDate) return 0;
 
             const formattedDateStr = rawDate.includes(' ') && !rawDate.includes('T') ? rawDate.replace(' ', 'T') : rawDate;
-            
+
             const entryDate = new Date(formattedDateStr);
             if (isNaN(entryDate.getTime())) return 0;
 
             const status = (item.customs_status || item.status || '').toLowerCase();
+            const isPaid = status.includes('បានបង់ពន្ធរួច') || status.includes('duty paid') || status.includes('released');
             let targetDate = new Date();
-            
-            if (status.includes('បានបង់ពន្ធរួច') || status.includes('duty paid') || status.includes('released') || status.includes('out')) {
+
+            if (isPaid) {
+                const freezeRaw = item.duty_paid_date || item.released_at || item.updated_at || item.release_date || item.out_date;
+                if (freezeRaw) {
+                    const formattedFreezeStr = freezeRaw.includes(' ') && !freezeRaw.includes('T') ? freezeRaw.replace(' ', 'T') : freezeRaw;
+                    const freezeDate = new Date(formattedFreezeStr);
+                    if (!isNaN(freezeDate.getTime())) {
+                        targetDate = freezeDate;
+                    }
+                }
+            } else if (status.includes('out')) {
                 const updateRaw = item.updated_at || item.release_date || item.out_date;
                 if (updateRaw) {
                     const formattedUpdateStr = updateRaw.includes(' ') && !updateRaw.includes('T') ? updateRaw.replace(' ', 'T') : updateRaw;
@@ -542,7 +564,7 @@
             if (!currentUserInfo) return false;
             const deptId = (currentUserInfo.dept_id || '').toUpperCase();
             const userRole = (currentUserInfo.role || '').toUpperCase();
-            
+
             if (deptId === 'BONDED_WH' || userRole === 'STAFF') {
                 return true;
             }
@@ -565,25 +587,34 @@
                 const movementType = item.movement_type || item.type || 'IN';
                 let badgeClass = movementType === 'IN' ? 'badge-in' : 'badge-out';
                 let typeText = movementType === 'IN' ? 'ចូល (IN)' : 'ចេញ (OUT)';
-                
+
                 let rawDate = item.record_date || item.date || item.created_at || item.in_date || '';
                 let recordDate = rawDate ? rawDate.split('T')[0].split(' ')[0] : '-';
-                
+
+                const customsStatusRaw = item.customs_status || item.status || '';
+                const isPaid = isDutyPaidStatus(item);
+
                 let currentDays = calculateDaysInBonded(item);
                 let previousDays = item.previous_days || 0;
-                let totalDays = currentDays + previousDays; 
+                let totalDays = currentDays + previousDays;
+
+                if (isPaid && typeof item.frozen_days === 'number') {
+                    totalDays = item.frozen_days;
+                }
 
                 let daysBadgeClass = 'badge-days';
+                let daysIcon = 'fa-clock';
                 let warningText = '';
-                
-                const customsStatusRaw = item.customs_status || item.status || '';
-                const status = customsStatusRaw.toLowerCase();
-                const isPaid = status.includes('បានបង់ពន្ធរួច') || status.includes('duty paid') || status.includes('released');
+
                 const customsStatusHtml = isPaid
                     ? `<span class="badge badge-duty-paid"><i class="fa-solid fa-circle-check"></i> ${customsStatusRaw}</span>`
                     : `${customsStatusRaw}`;
 
-                if (!isPaid) {
+                if (isPaid) {
+                    daysBadgeClass = 'badge-completed-days';
+                    daysIcon = 'fa-check-circle';
+                    warningText = ' (បានបង់ពន្ធរួច - ឈប់រាប់ថ្ងៃ)';
+                } else {
                     if (totalDays >= 180) {
                         daysBadgeClass = 'badge-danger-days';
                         warningText = ' (ហួសកំណត់ ១៨០ថ្ងៃ!)';
@@ -610,8 +641,8 @@
                         <td><span class="badge ${badgeClass}">${typeText}</span></td>
                         <td>${recordDate}</td>
                         <td>
-                            <span class="badge ${daysBadgeClass}" title="${warningText}">
-                                <i class="fa-solid fa-clock me-1"></i> ${totalDays} ថ្ងៃ ${warningText}
+                            <span class="badge ${daysBadgeClass}" title="${warningText.trim()}">
+                                <i class="fa-solid ${daysIcon} me-1"></i> ${totalDays} ថ្ងៃ
                             </span>
                             ${historyText}
                         </td>
@@ -635,9 +666,9 @@
                     const res = await fetch(`/api/bwh-records/${id}/renew`, {
                         method: 'PUT',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ 
+                        body: JSON.stringify({
                             record_date: todayDate,
-                            current_days: currentTotalDays 
+                            current_days: currentTotalDays
                         })
                     });
                     const result = await res.json();
@@ -656,7 +687,7 @@
 
         async function saveRecord(e) {
             e.preventDefault();
-            
+
             const id = document.getElementById('recordId').value;
             const container_number = document.getElementById('containerNo').value.trim().toUpperCase() || 'N/A';
             const vehicle_vin = document.getElementById('vehicleVin').value.trim().toUpperCase();
@@ -776,7 +807,7 @@
                 html2canvas:  { scale: 2, useCORS: true, letterRendering: true },
                 jsPDF:        { unit: 'mm', format: 'a4', orientation: 'landscape' }
             };
-            
+
             html2pdf().from(element).set(options).save().then(() => {
                 element.classList.remove('pdf-export-mode');
                 pdfTitle.style.display = 'none';
