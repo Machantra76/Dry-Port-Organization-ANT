@@ -223,18 +223,28 @@
             box-shadow: inset 0 1px 1px rgba(0,0,0,0.1);
         }
 
-        /* 🌟 របារទឹកសមុទ្រលាតវែងជាប់បន្ទាត់ Column និងកប៉ាល់អណ្តែតយឺតៗលើផ្ទៃទឹក */
-        .sea-column-stage {
+        /* 🌟 របារទឹកសមុទ្ររត់ឆ្លងកាត់ពី "ល.រ" រហូតដល់ "ទីតាំង (សមុទ្រ / ផ្លូវគោក)" */
+        tr.sea-lane-row {
             position: relative;
-            width: calc(100% + 16px);
-            margin-left: -8px;
-            margin-right: -8px;
-            height: 28px;
-            margin-top: 4px;
-            margin-bottom: 2px;
-            overflow: visible;
         }
-        .sea-water-surface {
+        tr.sea-lane-row > td {
+            position: relative;
+            padding-bottom: 24px !important;
+            background-color: rgba(240, 249, 255, 0.35);
+        }
+        tr.sea-lane-row > td:nth-child(n+8) {
+            background-color: transparent;
+        }
+        .span-row-sea-lane {
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            height: 22px;
+            overflow: visible;
+            pointer-events: none;
+            z-index: 6;
+        }
+        .span-row-sea-track {
             position: absolute;
             left: 0;
             right: 0;
@@ -242,13 +252,24 @@
             width: 100%;
             height: 8px;
             border-radius: 0;
-            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 55%, #0369a1 100%);
-            border-top: 1px solid #e0f2fe;
-            box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.45), 0 1px 4px rgba(3, 105, 161, 0.28);
+            background: rgba(186, 230, 253, 0.55);
+            border-top: 1px solid rgba(125, 211, 252, 0.85);
+            box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.35);
             overflow: hidden;
             z-index: 1;
         }
-        .sea-water-surface::before {
+        .span-row-sea-fill {
+            position: relative;
+            height: 100%;
+            width: 0%;
+            border-radius: 0;
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 55%, #0369a1 100%);
+            border-top: 1px solid #e0f2fe;
+            box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.45), 0 1px 4px rgba(3, 105, 161, 0.28);
+            transition: width 0.6s ease;
+            overflow: hidden;
+        }
+        .span-row-sea-fill::before {
             content: "";
             position: absolute;
             top: -1px;
@@ -260,7 +281,7 @@
             background-repeat: repeat-x;
             animation: realSeaWaveScroll 3.2s linear infinite;
         }
-        .sea-water-surface::after {
+        .span-row-sea-fill::after {
             content: "";
             position: absolute;
             top: 0;
@@ -271,7 +292,7 @@
             background-size: 200% 100%;
             animation: seaSunlightShimmer 3.6s ease-in-out infinite;
         }
-        .sea-ship-mover {
+        .span-row-ship-mover {
             position: absolute;
             bottom: 4px;
             transform: translateX(-50%);
@@ -279,25 +300,13 @@
             z-index: 4;
             pointer-events: none;
         }
-        .sea-ship-mover .container-vehicle-img {
+        .span-row-ship-mover .container-vehicle-img {
             width: 38px;
             height: auto;
             display: block;
             transform-origin: 50% 90%;
             animation: realShipBobbing 5s ease-in-out infinite;
             filter: drop-shadow(0 2px 2px rgba(12, 74, 110, 0.32));
-        }
-        .sea-water-crest-overlay {
-            position: absolute;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            width: 100%;
-            height: 3px;
-            border-radius: 0;
-            background: linear-gradient(180deg, rgba(56, 189, 248, 0.1) 0%, rgba(3, 105, 161, 0.45) 100%);
-            pointer-events: none;
-            z-index: 5;
         }
 
         @keyframes realSeaWaveScroll {
@@ -360,9 +369,9 @@
             .no-print { display: none !important; }
             body { background: white; }
             .main-container { box-shadow: none; padding: 0; }
-            .sea-water-surface::before,
-            .sea-water-surface::after,
-            .sea-ship-mover .container-vehicle-img {
+            .span-row-sea-fill::before,
+            .span-row-sea-fill::after,
+            .span-row-ship-mover .container-vehicle-img {
                 animation: none !important;
                 transform: none !important;
             }
@@ -557,7 +566,7 @@
 
         <!-- តារាងបង្ហាញទិន្នន័យ -->
         <div class="table-responsive">
-            <table class="table table-bordered table-hover">
+            <table id="cargoGateTable" class="table table-bordered table-hover">
                 <thead>
                     <tr>
                         <th class="table-custom-header">ល.រ</th>
@@ -685,6 +694,10 @@
         loadCargoGates();
     });
 
+    window.addEventListener('resize', () => {
+        alignSeaLanesAcrossColumns();
+    });
+
     function switchSection(section) {
         const formSection = document.getElementById('formSection');
         const trackingSection = document.getElementById('trackingSection');
@@ -703,6 +716,26 @@
             if (btnShowForm) btnShowForm.style.display = 'none';
             if (btnShowTracking) btnShowTracking.style.display = 'inline-flex';
         }
+    }
+
+    function alignSeaLanesAcrossColumns() {
+        const table = document.getElementById('cargoGateTable');
+        if (!table) return;
+
+        const rows = table.querySelectorAll('tbody tr.sea-lane-row');
+        rows.forEach(row => {
+            const firstCell = row.cells[0];
+            const locationCell = row.cells[6];
+            const laneEl = row.querySelector('.span-row-sea-lane');
+            if (!firstCell || !locationCell || !laneEl) return;
+
+            const startX = firstCell.offsetLeft;
+            const endX = locationCell.offsetLeft + locationCell.offsetWidth;
+            const laneWidth = Math.max(40, endX - startX);
+
+            laneEl.style.left = `${startX}px`;
+            laneEl.style.width = `${laneWidth}px`;
+        });
     }
 
     function getVesselLogo(vesselText) {
@@ -1123,7 +1156,10 @@
                     `;
                 }
 
+                let rowClass = '';
                 let locationCellHtml = '';
+                let spanRowLaneHtml = '';
+
                 if (progressInfo.isRoad) {
                     locationCellHtml = `
                         <div class="progress progress-container">
@@ -1132,22 +1168,28 @@
                                 ${vehicleIconHtml}
                             </div>
                         </div>
+                        <span class="small text-secondary d-block mt-1 fw-bold">${progressInfo.statusLabel}</span>
                     `;
                 } else {
+                    rowClass = 'sea-lane-row';
                     locationCellHtml = `
-                        <div class="sea-column-stage" title="${progressInfo.percent}%">
-                            <div class="sea-ship-mover" style="left: ${progressInfo.percent}%;">
+                        <span class="small text-secondary d-block fw-bold" title="${progressInfo.percent}%">${progressInfo.statusLabel}</span>
+                    `;
+                    spanRowLaneHtml = `
+                        <div class="span-row-sea-lane" title="${progressInfo.percent}%">
+                            <div class="span-row-ship-mover" style="left: ${progressInfo.percent}%;">
                                 ${vehicleIconHtml}
                             </div>
-                            <div class="sea-water-surface"></div>
-                            <div class="sea-water-crest-overlay"></div>
+                            <div class="span-row-sea-track">
+                                <div class="span-row-sea-fill" style="width: ${progressInfo.percent}%;"></div>
+                            </div>
                         </div>
                     `;
                 }
 
                 const row = `
-                    <tr>
-                        <td>${index + 1}</td>
+                    <tr class="${rowClass}">
+                        <td>${index + 1}${spanRowLaneHtml}</td>
                         <td class="fw-bold text-primary">${item.cargo_code || '-'}</td>
                         <td>${item.container_number || '-'}</td>
                         <td>
@@ -1160,7 +1202,6 @@
                         <td>${formattedDate}</td>
                         <td>
                             ${locationCellHtml}
-                            <span class="small text-secondary d-block mt-1 fw-bold">${progressInfo.statusLabel}</span>
                         </td>
                         <td><span class="badge ${statusBadgeClass}">${currentStatus}</span></td>
                         <td class="no-print">
@@ -1171,6 +1212,10 @@
                     </tr>
                 `;
                 tbody.innerHTML += row;
+            });
+
+            requestAnimationFrame(() => {
+                alignSeaLanesAcrossColumns();
             });
         } catch (err) {
             console.error('Error loading cargo gates:', err);
