@@ -519,41 +519,46 @@
             return raw.includes('បានបង់ពន្ធរួច') || raw.includes('duty paid') || raw.includes('released');
         }
 
+        function parseDateOnly(rawValue) {
+            if (!rawValue) return null;
+            const formattedStr = String(rawValue).includes(' ') && !String(rawValue).includes('T')
+                ? String(rawValue).replace(' ', 'T')
+                : String(rawValue);
+            const parsed = new Date(formattedStr);
+            if (isNaN(parsed.getTime())) return null;
+            parsed.setHours(0, 0, 0, 0);
+            return parsed;
+        }
+
         function calculateDaysInBonded(item) {
-            const rawDate = item.record_date || item.date || item.created_at || item.in_date || item.entry_date;
-            if (!rawDate) return 0;
-
-            const formattedDateStr = rawDate.includes(' ') && !rawDate.includes('T') ? rawDate.replace(' ', 'T') : rawDate;
-
-            const entryDate = new Date(formattedDateStr);
-            if (isNaN(entryDate.getTime())) return 0;
+            // ប្រើ "កាលបរិច្ឆេទចូល" ជាចំណុចចាប់ផ្តើមគណនាដោយផ្ទាល់
+            const entryDate = parseDateOnly(
+                item.record_date || item.date || item.created_at || item.in_date || item.entry_date
+            );
+            if (!entryDate) return 0;
 
             const status = (item.customs_status || item.status || '').toLowerCase();
             const isPaid = status.includes('បានបង់ពន្ធរួច') || status.includes('duty paid') || status.includes('released');
+
             let targetDate = new Date();
+            targetDate.setHours(0, 0, 0, 0);
 
             if (isPaid) {
-                const freezeRaw = item.duty_paid_date || item.released_at || item.updated_at || item.release_date || item.out_date;
-                if (freezeRaw) {
-                    const formattedFreezeStr = freezeRaw.includes(' ') && !freezeRaw.includes('T') ? freezeRaw.replace(' ', 'T') : freezeRaw;
-                    const freezeDate = new Date(formattedFreezeStr);
-                    if (!isNaN(freezeDate.getTime())) {
-                        targetDate = freezeDate;
-                    }
+                // ពេលបានបង់ពន្ធរួច ប្រើកាលបរិច្ឆេទបង់ពន្ធ/ចេញពី server (មិនប្រើថ្ងៃបច្ចុប្បន្នដើម្បីកុំឱ្យរាប់ឡើងរហូត)
+                const freezeDate = parseDateOnly(
+                    item.duty_paid_date || item.released_at || item.release_date || item.out_date || item.updated_at || item.record_date || item.date || item.created_at
+                );
+                if (freezeDate) {
+                    targetDate = freezeDate;
+                } else {
+                    targetDate = new Date(entryDate.getTime());
                 }
             } else if (status.includes('out')) {
-                const updateRaw = item.updated_at || item.release_date || item.out_date;
-                if (updateRaw) {
-                    const formattedUpdateStr = updateRaw.includes(' ') && !updateRaw.includes('T') ? updateRaw.replace(' ', 'T') : updateRaw;
-                    const updateDate = new Date(formattedUpdateStr);
-                    if (!isNaN(updateDate.getTime())) {
-                        targetDate = updateDate;
-                    }
+                const updateDate = parseDateOnly(item.updated_at || item.release_date || item.out_date);
+                if (updateDate) {
+                    targetDate = updateDate;
                 }
             }
-
-            entryDate.setHours(0, 0, 0, 0);
-            targetDate.setHours(0, 0, 0, 0);
 
             const diffTime = targetDate - entryDate;
             const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
@@ -705,9 +710,23 @@
                 customs_status
             };
 
+            const isPaidNow = isDutyPaidStatus({ customs_status });
+            const todayStr = new Date().toISOString().split('T')[0];
+
             if (!id) {
-                payload.record_date = new Date().toISOString().split('T')[0];
+                payload.record_date = todayStr;
                 payload.days_in_bonded = 0;
+                if (isPaidNow) {
+                    payload.duty_paid_date = todayStr;
+                }
+            } else {
+                const existingItem = bwhData.find(d => d.id == id);
+                if (isPaidNow) {
+                    const alreadyPaidBefore = existingItem && isDutyPaidStatus(existingItem);
+                    payload.duty_paid_date = (alreadyPaidBefore && (existingItem.duty_paid_date || existingItem.released_at || existingItem.release_date))
+                        ? (existingItem.duty_paid_date || existingItem.released_at || existingItem.release_date)
+                        : todayStr;
+                }
             }
 
             try {
