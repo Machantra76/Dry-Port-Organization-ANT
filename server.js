@@ -568,6 +568,7 @@ async function initializeDatabase() {
                 record_date TIMESTAMP NOT NULL,
                 days_in_bonded INT DEFAULT 0,
                 customs_status VARCHAR(150) NOT NULL,
+                duty_paid_date DATE,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
         `);
@@ -576,6 +577,7 @@ async function initializeDatabase() {
             ALTER TABLE bonded_warehouse_records ADD COLUMN IF NOT EXISTS days_in_bonded INT DEFAULT 0;
             ALTER TABLE bonded_warehouse_records ADD COLUMN IF NOT EXISTS vehicle_vin VARCHAR(100);
             ALTER TABLE bonded_warehouse_records ADD COLUMN IF NOT EXISTS previous_days INT DEFAULT 0;
+            ALTER TABLE bonded_warehouse_records ADD COLUMN IF NOT EXISTS duty_paid_date DATE;
         `);
 
         // ៣១. តារាងត្រួតពិនិត្យស្តុកទំនិញមិនទាន់បង់ពន្ធ (Duty-Unpaid Inventory Monitoring)
@@ -1249,6 +1251,11 @@ app.put('/api/users/:id/status', async (req, res) => {
     }
 });
 
+function isDutyPaidStatusText(statusText) {
+    const raw = String(statusText || '').toLowerCase();
+    return raw.includes('បានបង់ពន្ធរួច') || raw.includes('duty paid') || raw.includes('released') || raw.includes('paid');
+}
+
 app.put('/api/bwh-records/:id/renew', async (req, res) => {
     const { id } = req.params;
     const { record_date, current_days } = req.body;
@@ -1256,7 +1263,8 @@ app.put('/api/bwh-records/:id/renew', async (req, res) => {
         const query = `
             UPDATE bonded_warehouse_records 
             SET previous_days = COALESCE(previous_days, 0) + $1, 
-                record_date = $2 
+                record_date = $2,
+                duty_paid_date = NULL
             WHERE id = $3
         `;
         await pool.query(query, [current_days, record_date, id]);
@@ -1622,13 +1630,15 @@ app.get('/api/bwh-records', async (req, res) => {
 });
 
 app.post('/api/bwh-records', async (req, res) => {
-    const { container_number, vehicle_vin, cargo_name, owner_name, movement_type, record_date, days_in_bonded, customs_status } = req.body;
+    const { container_number, vehicle_vin, cargo_name, owner_name, movement_type, record_date, days_in_bonded, customs_status, duty_paid_date } = req.body;
     try {
         const formattedDate = record_date ? new Date(record_date) : new Date();
+        const isPaid = isDutyPaidStatusText(customs_status);
+        const resolvedPaidDate = isPaid ? (duty_paid_date || new Date().toISOString().split('T')[0]) : null;
 
         const query = `
-            INSERT INTO bonded_warehouse_records (container_number, vehicle_vin, cargo_name, owner_name, movement_type, record_date, days_in_bonded, customs_status)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *;
+            INSERT INTO bonded_warehouse_records (container_number, vehicle_vin, cargo_name, owner_name, movement_type, record_date, days_in_bonded, customs_status, duty_paid_date)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *;
         `;
         const values = [
             container_number || 'N/A', 
@@ -1638,7 +1648,8 @@ app.post('/api/bwh-records', async (req, res) => {
             movement_type, 
             formattedDate, 
             parseInt(days_in_bonded) || 0, 
-            customs_status
+            customs_status,
+            resolvedPaidDate
         ];
         const result = await pool.query(query, values);
         res.json({ success: true, data: result.rows[0] });
@@ -1678,23 +1689,29 @@ app.delete('/api/bwh-records/:id', async (req, res) => {
 
 app.put('/api/bwh-records/:id', async (req, res) => {
     const { id } = req.params;
-    const { container_number, vehicle_vin, cargo_name, owner_name, movement_type, record_date, days_in_bonded, customs_status } = req.body;
+    const { container_number, vehicle_vin, cargo_name, owner_name, movement_type, record_date, days_in_bonded, customs_status, duty_paid_date } = req.body;
     
     try {
-        const query = `
-            UPDATE bonded_warehouse_records 
-            SET container_number = $1, vehicle_vin = $2, cargo_name = $3, owner_name = $4, movement_type = $5, record_date = $6, days_in_bonded = $7, customs_status = $8
-            WHERE id = $9 RETURNING *;
-        `;
-        const values = [container_number || 'N/A', vehicle_vin || null, cargo_name, owner_name, movement_type, record_date, days_in_bonded, customs_status, id];
-        const result = await pool.query(query, values);
-
-        if (result.rows.length === 0) {
+        const existingRes = await pool.query('SELECT duty_paid_date FROM bonded_warehouse_records WHERE id = $1', [id]);
+        if (existingRes.rows.length === 0) {
             return res.status(404).json({ success: false, error: 'រកមិនឃើញទិន្នន័យ BWH នេះទេ។' });
         }
 
-        const statusLower = (customs_status || '').toLowerCase();
-        if (statusLower.includes('បានបង់ពន្ធរួច') || statusLower.includes('paid') || statusLower.includes('released')) {
+        const isPaid = isDutyPaidStatusText(customs_status);
+        const existingPaidDate = existingRes.rows[0].duty_paid_date;
+        const resolvedPaidDate = isPaid
+            ? (duty_paid_date || existingPaidDate || new Date().toISOString().split('T')[0])
+            : null;
+
+        const query = `
+            UPDATE bonded_warehouse_records 
+            SET container_number = $1, vehicle_vin = $2, cargo_name = $3, owner_name = $4, movement_type = $5, record_date = $6, days_in_bonded = $7, customs_status = $8, duty_paid_date = $9
+            WHERE id = $10 RETURNING *;
+        `;
+        const values = [container_number || 'N/A', vehicle_vin || null, cargo_name, owner_name, movement_type, record_date, days_in_bonded, customs_status, resolvedPaidDate, id];
+        const result = await pool.query(query, values);
+
+        if (isPaid) {
             await pool.query('DELETE FROM duty_unpaid_inventory WHERE bonded_record_id = $1', [id]);
         }
 
@@ -1714,13 +1731,16 @@ app.put('/api/bwh-records/:id/duty-status', async (req, res) => {
         try {
             await client.query('BEGIN');
 
+            const isPaid = isDutyPaidStatusText(duty_status);
             await client.query(
-                'UPDATE bonded_warehouse_records SET customs_status = $1 WHERE id = $2',
-                [duty_status, id]
+                `UPDATE bonded_warehouse_records 
+                 SET customs_status = $1,
+                     duty_paid_date = CASE WHEN $2 THEN COALESCE(duty_paid_date, CURRENT_DATE) ELSE NULL END
+                 WHERE id = $3`,
+                [duty_status, isPaid, id]
             );
 
-            const statusLower = (duty_status || '').toLowerCase();
-            if (statusLower.includes('បានបង់ពន្ធរួច') || statusLower.includes('paid') || statusLower.includes('released')) {
+            if (isPaid) {
                 await client.query('DELETE FROM duty_unpaid_inventory WHERE bonded_record_id = $1', [id]);
             }
 
