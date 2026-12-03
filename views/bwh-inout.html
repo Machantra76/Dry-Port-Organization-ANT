@@ -618,34 +618,37 @@
         }
 
         function calculateDaysInBonded(item) {
-            // ប្រើ "កាលបរិច្ឆេទចូល" ជាចំណុចចាប់ផ្តើមគណនាដោយផ្ទាល់
+            // រាប់ពី "កាលបរិច្ឆេទចូល" រហូតដល់ថ្ងៃបង់ពន្ធរួច (ឬថ្ងៃបច្ចុប្បន្នបើមិនទាន់បង់ពន្ធរួច)
             const entryDate = parseDateOnly(
                 item.record_date || item.date || item.created_at || item.in_date || item.entry_date
             );
-            if (!entryDate) {
-                return Math.max(0, parseInt(item.days_in_bonded, 10) || 0);
-            }
+            const isPaid = isDutyPaidStatus(item);
+            const savedDays = Math.max(0, parseInt(item.days_in_bonded, 10) || 0);
 
-            const status = (item.customs_status || item.status || '').toLowerCase();
-            const isPaid = status.includes('បានបង់ពន្ធរួច') || status.includes('duty paid') || status.includes('released');
+            if (!entryDate) {
+                return savedDays;
+            }
 
             let targetDate = new Date();
             targetDate.setHours(0, 0, 0, 0);
 
             if (isPaid) {
-                // ពេលបានបង់ពន្ធរួច ប្រើកាលបរិច្ឆេទបង់ពន្ធ/ចេញពី server (មិនប្រើថ្ងៃបច្ចុប្បន្នដើម្បីកុំឱ្យរាប់ឡើងរហូត)
-                const freezeDate = parseDateOnly(
-                    item.duty_paid_date || item.released_at || item.release_date || item.out_date || item.updated_at || item.record_date || item.date || item.created_at
+                // ប្រើថ្ងៃបង់ពន្ធរួច (duty_paid_date) ដើម្បីឈប់រាប់បន្ត និងរក្សាថ្ងៃដែលបានរាប់
+                const paidDate = parseDateOnly(
+                    item.duty_paid_date || item.released_at || item.release_date || item.out_date || item.updated_at
                 );
-                if (freezeDate) {
-                    targetDate = freezeDate;
-                } else {
-                    targetDate = new Date(entryDate.getTime());
+                if (paidDate) {
+                    targetDate = paidDate;
+                } else if (savedDays > 0) {
+                    return savedDays;
                 }
-            } else if (status.includes('out')) {
-                const updateDate = parseDateOnly(item.updated_at || item.release_date || item.out_date);
-                if (updateDate) {
-                    targetDate = updateDate;
+            } else {
+                const status = String(item.customs_status || item.status || '').toLowerCase();
+                if (status.includes('out')) {
+                    const updateDate = parseDateOnly(item.updated_at || item.release_date || item.out_date);
+                    if (updateDate) {
+                        targetDate = updateDate;
+                    }
                 }
             }
 
@@ -653,8 +656,8 @@
             const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
             const calculated = diffDays >= 0 ? diffDays : 0;
 
-            if (calculated === 0 && parseInt(item.days_in_bonded, 10) > 0 && !item.duty_paid_date) {
-                return parseInt(item.days_in_bonded, 10);
+            if (calculated === 0 && savedDays > 0) {
+                return savedDays;
             }
             return calculated;
         }
@@ -693,12 +696,13 @@
                 const customsStatusRaw = item.customs_status || item.status || '';
                 const isPaid = isDutyPaidStatus(item);
 
+                // រក្សាថ្ងៃចាស់ (previous_days) ជានិច្ច មិនឱ្យបាត់ពេលបង់ពន្ធរួច
                 let currentDays = calculateDaysInBonded(item);
-                let previousDays = parseInt(item.previous_days, 10) || 0;
+                let previousDays = Math.max(0, parseInt(item.previous_days, 10) || 0);
                 let totalDays = currentDays + previousDays;
 
                 if (isPaid && typeof item.frozen_days === 'number') {
-                    totalDays = item.frozen_days;
+                    totalDays = Math.max(totalDays, item.frozen_days);
                 }
 
                 let daysBadgeClass = 'badge-days';
@@ -712,7 +716,7 @@
                 if (isPaid) {
                     daysBadgeClass = 'badge-completed-days';
                     daysIcon = 'fa-check-circle';
-                    warningText = ' (បានបង់ពន្ធរួច - ឈប់រាប់ថ្ងៃ)';
+                    warningText = ' (បានបង់ពន្ធរួច - រក្សាចំនួនថ្ងៃ)';
                 } else {
                     if (totalDays >= 180) {
                         daysBadgeClass = 'badge-danger-days';
@@ -815,6 +819,11 @@
                 }
             } else {
                 const existingItem = bwhData.find(d => d.id == id);
+                if (existingItem) {
+                    const currentTotalBeforeSave = calculateDaysInBonded(existingItem) + (Math.max(0, parseInt(existingItem.previous_days, 10) || 0));
+                    payload.days_in_bonded = currentTotalBeforeSave;
+                    payload.previous_days = Math.max(0, parseInt(existingItem.previous_days, 10) || 0);
+                }
                 if (isPaidNow) {
                     const alreadyPaidBefore = existingItem && isDutyPaidStatus(existingItem);
                     payload.duty_paid_date = (alreadyPaidBefore && (existingItem.duty_paid_date || existingItem.released_at || existingItem.release_date))
