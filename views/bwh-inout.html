@@ -101,11 +101,66 @@
             gap: 15px;
         }
 
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .date-filter-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: white;
+            padding: 6px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 13px;
+            color: #334155;
+        }
+
+        .date-filter-box label {
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .date-filter-box input[type="date"] {
+            padding: 5px 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-family: 'Kantumruy Pro', sans-serif;
+            font-size: 13px;
+            outline: none;
+            color: var(--text-main);
+        }
+
+        .btn-clear-date {
+            background: #f1f5f9;
+            color: #475569;
+            border: 1px solid #cbd5e1;
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: 'Kantumruy Pro', sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.2s;
+        }
+
+        .btn-clear-date:hover {
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+
         .search-box {
             display: flex;
             gap: 10px;
             width: 100%;
-            max-width: 400px;
+            max-width: 360px;
         }
 
         .search-box input {
@@ -402,10 +457,23 @@
 
     <div class="container">
         <div class="action-bar no-print">
-            <div class="search-box">
-                <input type="text" id="searchInput" placeholder="ស្វែងរកតាមកុងតឺន័រ លេខតួ ឈ្មោះទំនិញ..." onkeyup="filterTable()">
-                <button class="btn-primary" onclick="filterTable()"><i class="fa-solid fa-search"></i></button>
+            <div class="filter-group">
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="ស្វែងរកតាមកុងតឺន័រ លេខតួ ឈ្មោះទំនិញ..." onkeyup="filterTable()">
+                    <button class="btn-primary" onclick="filterTable()"><i class="fa-solid fa-search"></i></button>
+                </div>
+
+                <div class="date-filter-box">
+                    <label for="fromDate"><i class="fa-solid fa-calendar-day"></i> From Date:</label>
+                    <input type="date" id="fromDate" onchange="filterTable()">
+                    <label for="toDate">To Date:</label>
+                    <input type="date" id="toDate" onchange="filterTable()">
+                    <button type="button" class="btn-clear-date" onclick="clearDateFilters()" title="សម្អាតកាលបរិច្ឆេទ">
+                        <i class="fa-solid fa-rotate-left"></i> សម្អាត
+                    </button>
+                </div>
             </div>
+
             <div class="action-buttons">
                 <button class="btn-pdf" onclick="exportToPDF()"><i class="fa-solid fa-file-pdf"></i> ទាញយក PDF</button>
                 <button class="btn-primary" onclick="openModal()"><i class="fa-solid fa-plus"></i> បញ្ចូលទំនិញថ្មី</button>
@@ -508,7 +576,7 @@
             try {
                 const res = await fetch('/api/bwh-records');
                 bwhData = await res.json();
-                renderTable(bwhData);
+                filterTable();
             } catch (err) {
                 console.error('Error fetching BWH records:', err);
             }
@@ -521,13 +589,32 @@
 
         function parseDateOnly(rawValue) {
             if (!rawValue) return null;
-            const formattedStr = String(rawValue).includes(' ') && !String(rawValue).includes('T')
-                ? String(rawValue).replace(' ', 'T')
-                : String(rawValue);
+            const strVal = String(rawValue).trim();
+            const datePartMatch = strVal.match(/^(\d{4}-\d{2}-\d{2})/);
+            if (datePartMatch) {
+                const [y, m, d] = datePartMatch[1].split('-').map(Number);
+                return new Date(y, m - 1, d, 0, 0, 0, 0);
+            }
+            const formattedStr = strVal.includes(' ') && !strVal.includes('T')
+                ? strVal.replace(' ', 'T')
+                : strVal;
             const parsed = new Date(formattedStr);
             if (isNaN(parsed.getTime())) return null;
             parsed.setHours(0, 0, 0, 0);
             return parsed;
+        }
+
+        function formatDateOnlyStr(rawValue) {
+            if (!rawValue) return '-';
+            const strVal = String(rawValue).trim();
+            const match = strVal.match(/^(\d{4}-\d{2}-\d{2})/);
+            if (match) return match[1];
+            const parsed = parseDateOnly(strVal);
+            if (!parsed) return '-';
+            const yyyy = parsed.getFullYear();
+            const mm = String(parsed.getMonth() + 1).padStart(2, '0');
+            const dd = String(parsed.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
         }
 
         function calculateDaysInBonded(item) {
@@ -535,7 +622,9 @@
             const entryDate = parseDateOnly(
                 item.record_date || item.date || item.created_at || item.in_date || item.entry_date
             );
-            if (!entryDate) return 0;
+            if (!entryDate) {
+                return Math.max(0, parseInt(item.days_in_bonded, 10) || 0);
+            }
 
             const status = (item.customs_status || item.status || '').toLowerCase();
             const isPaid = status.includes('បានបង់ពន្ធរួច') || status.includes('duty paid') || status.includes('released');
@@ -562,7 +651,12 @@
 
             const diffTime = targetDate - entryDate;
             const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-            return diffDays >= 0 ? diffDays : 0;
+            const calculated = diffDays >= 0 ? diffDays : 0;
+
+            if (calculated === 0 && parseInt(item.days_in_bonded, 10) > 0 && !item.duty_paid_date) {
+                return parseInt(item.days_in_bonded, 10);
+            }
+            return calculated;
         }
 
         function checkIsBWHDepartment() {
@@ -594,13 +688,13 @@
                 let typeText = movementType === 'IN' ? 'ចូល (IN)' : 'ចេញ (OUT)';
 
                 let rawDate = item.record_date || item.date || item.created_at || item.in_date || '';
-                let recordDate = rawDate ? rawDate.split('T')[0].split(' ')[0] : '-';
+                let recordDate = rawDate ? formatDateOnlyStr(rawDate) : '-';
 
                 const customsStatusRaw = item.customs_status || item.status || '';
                 const isPaid = isDutyPaidStatus(item);
 
                 let currentDays = calculateDaysInBonded(item);
-                let previousDays = item.previous_days || 0;
+                let previousDays = parseInt(item.previous_days, 10) || 0;
                 let totalDays = currentDays + previousDays;
 
                 if (isPaid && typeof item.frozen_days === 'number') {
@@ -724,8 +818,10 @@
                 if (isPaidNow) {
                     const alreadyPaidBefore = existingItem && isDutyPaidStatus(existingItem);
                     payload.duty_paid_date = (alreadyPaidBefore && (existingItem.duty_paid_date || existingItem.released_at || existingItem.release_date))
-                        ? (existingItem.duty_paid_date || existingItem.released_at || existingItem.release_date)
+                        ? formatDateOnlyStr(existingItem.duty_paid_date || existingItem.released_at || existingItem.release_date)
                         : todayStr;
+                } else {
+                    payload.duty_paid_date = null;
                 }
             }
 
@@ -837,15 +933,48 @@
             });
         }
 
+        function clearDateFilters() {
+            document.getElementById('fromDate').value = '';
+            document.getElementById('toDate').value = '';
+            filterTable();
+        }
+
         function filterTable() {
-            const query = document.getElementById('searchInput').value.toLowerCase();
+            const query = document.getElementById('searchInput').value.toLowerCase().trim();
+            const fromDateVal = document.getElementById('fromDate').value;
+            const toDateVal = document.getElementById('toDate').value;
+
+            const fromDate = fromDateVal ? parseDateOnly(fromDateVal) : null;
+            const toDate = toDateVal ? parseDateOnly(toDateVal) : null;
+
             const filtered = bwhData.filter(item => {
                 const container = (item.container_number || '').toLowerCase();
                 const vin = (item.vehicle_vin || '').toLowerCase();
                 const cargo = (item.cargo_name || item.cargo || '').toLowerCase();
                 const owner = (item.owner_name || item.owner || '').toLowerCase();
-                return container.includes(query) || vin.includes(query) || cargo.includes(query) || owner.includes(query);
+
+                const matchesText = !query || (
+                    container.includes(query) ||
+                    vin.includes(query) ||
+                    cargo.includes(query) ||
+                    owner.includes(query)
+                );
+
+                if (!matchesText) return false;
+
+                const rawDate = item.record_date || item.date || item.created_at || item.in_date || '';
+                const itemDate = parseDateOnly(rawDate);
+
+                if (fromDate && (!itemDate || itemDate < fromDate)) {
+                    return false;
+                }
+                if (toDate && (!itemDate || itemDate > toDate)) {
+                    return false;
+                }
+
+                return true;
             });
+
             renderTable(filtered);
         }
     </script>
