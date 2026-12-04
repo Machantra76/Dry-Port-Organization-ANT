@@ -252,14 +252,6 @@
             background-color: #fcfdfd;
         }
 
-        .date-subline {
-            display: block;
-            font-size: 11px;
-            color: #059669;
-            font-weight: 600;
-            margin-top: 2px;
-        }
-
         .badge {
             padding: 4px 10px;
             border-radius: 20px;
@@ -361,9 +353,6 @@
             padding: 5px 3px !important;
             white-space: normal !important;
             word-wrap: break-word !important;
-        }
-        .pdf-export-mode .date-subline {
-            font-size: 7.5px !important;
         }
         .pdf-export-mode .badge {
             font-size: 8px !important;
@@ -628,12 +617,6 @@
             return `${yyyy}-${mm}-${dd}`;
         }
 
-        function getDutyPaidDateStr(item) {
-            if (!isDutyPaidStatus(item)) return '';
-            const rawPaid = item.duty_paid_date || item.released_at || item.release_date || item.out_date || item.updated_at;
-            return rawPaid ? formatDateOnlyStr(rawPaid) : '';
-        }
-
         function calculateDaysInBonded(item) {
             const entryDate = parseDateOnly(
                 item.record_date || item.date || item.created_at || item.in_date || item.entry_date
@@ -646,6 +629,7 @@
             }
 
             if (isPaid) {
+                // ប្រើថ្ងៃបង់ពន្ធរួច (duty_paid_date) ដើម្បីឈប់រាប់បន្ត
                 const paidDate = parseDateOnly(
                     item.duty_paid_date || item.released_at || item.release_date || item.out_date
                 );
@@ -653,6 +637,7 @@
                     const diffPaid = Math.floor((paidDate - entryDate) / (1000 * 60 * 60 * 24));
                     return diffPaid >= 0 ? diffPaid : savedDays;
                 }
+                // បើគ្មាន duty_paid_date ក្នុង DB ទេ កុំឱ្យរាប់ឡើងតាមថ្ងៃបច្ចុប្បន្ន
                 if (savedDays > 0) {
                     return savedDays;
                 }
@@ -664,6 +649,7 @@
                 return 0;
             }
 
+            // មិនទាន់បង់ពន្ធរួច៖ រាប់ពីថ្ងៃចូលរហូតដល់ថ្ងៃបច្ចុប្បន្ន (ឬថ្ងៃចេញបើមាន OUT)
             let targetDate = new Date();
             targetDate.setHours(0, 0, 0, 0);
 
@@ -713,11 +699,8 @@
 
                 const customsStatusRaw = item.customs_status || item.status || '';
                 const isPaid = isDutyPaidStatus(item);
-                const paidDateStr = getDutyPaidDateStr(item);
-                const entryAndPaidDateHtml = isPaid && paidDateStr && paidDateStr !== '-'
-                    ? `<div>ចូល៖ ${recordDate}</div><span class="date-subline"><i class="fa-solid fa-check"></i> បង់ពន្ធ៖ ${paidDateStr}</span>`
-                    : `${recordDate}`;
 
+                // រក្សាថ្ងៃចាស់ (previous_days) ជានិច្ច មិនឱ្យបាត់ពេលបង់ពន្ធរួច
                 let currentDays = calculateDaysInBonded(item);
                 let previousDays = Math.max(0, parseInt(item.previous_days, 10) || 0);
                 let totalDays = currentDays + previousDays;
@@ -763,7 +746,7 @@
                         <td>${item.cargo_name || item.cargo}</td>
                         <td>${item.owner_name || item.owner}</td>
                         <td><span class="badge ${badgeClass}">${typeText}</span></td>
-                        <td>${entryAndPaidDateHtml}</td>
+                        <td>${recordDate}</td>
                         <td>
                             <span class="badge ${daysBadgeClass}" title="${warningText.trim()}">
                                 <i class="fa-solid ${daysIcon} me-1"></i> ${totalDays} ថ្ងៃ
