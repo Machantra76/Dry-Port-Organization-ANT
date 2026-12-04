@@ -252,6 +252,14 @@
             background-color: #fcfdfd;
         }
 
+        .date-subline {
+            display: block;
+            font-size: 11px;
+            color: #059669;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
         .badge {
             padding: 4px 10px;
             border-radius: 20px;
@@ -353,6 +361,9 @@
             padding: 5px 3px !important;
             white-space: normal !important;
             word-wrap: break-word !important;
+        }
+        .pdf-export-mode .date-subline {
+            font-size: 7.5px !important;
         }
         .pdf-export-mode .badge {
             font-size: 8px !important;
@@ -584,7 +595,7 @@
 
         function isDutyPaidStatus(item) {
             const raw = String(item.customs_status || item.status || '').toLowerCase();
-            return raw.includes('បានបង់ពន្ធរួច') || raw.includes('duty paid') || raw.includes('released');
+            return raw.includes('បានបង់ពន្ធរួច') || raw.includes('duty paid') || raw.includes('released') || raw.includes('paid');
         }
 
         function parseDateOnly(rawValue) {
@@ -617,8 +628,13 @@
             return `${yyyy}-${mm}-${dd}`;
         }
 
+        function getDutyPaidDateStr(item) {
+            if (!isDutyPaidStatus(item)) return '';
+            const rawPaid = item.duty_paid_date || item.released_at || item.release_date || item.out_date || item.updated_at;
+            return rawPaid ? formatDateOnlyStr(rawPaid) : '';
+        }
+
         function calculateDaysInBonded(item) {
-            // រាប់ពី "កាលបរិច្ឆេទចូល" រហូតដល់ថ្ងៃបង់ពន្ធរួច (ឬថ្ងៃបច្ចុប្បន្នបើមិនទាន់បង់ពន្ធរួច)
             const entryDate = parseDateOnly(
                 item.record_date || item.date || item.created_at || item.in_date || item.entry_date
             );
@@ -629,37 +645,39 @@
                 return savedDays;
             }
 
+            if (isPaid) {
+                const paidDate = parseDateOnly(
+                    item.duty_paid_date || item.released_at || item.release_date || item.out_date
+                );
+                if (paidDate) {
+                    const diffPaid = Math.floor((paidDate - entryDate) / (1000 * 60 * 60 * 24));
+                    return diffPaid >= 0 ? diffPaid : savedDays;
+                }
+                if (savedDays > 0) {
+                    return savedDays;
+                }
+                const updatedDate = parseDateOnly(item.updated_at);
+                if (updatedDate) {
+                    const diffUpdated = Math.floor((updatedDate - entryDate) / (1000 * 60 * 60 * 24));
+                    return diffUpdated >= 0 ? diffUpdated : 0;
+                }
+                return 0;
+            }
+
             let targetDate = new Date();
             targetDate.setHours(0, 0, 0, 0);
 
-            if (isPaid) {
-                // ប្រើថ្ងៃបង់ពន្ធរួច (duty_paid_date) ដើម្បីឈប់រាប់បន្ត និងរក្សាថ្ងៃដែលបានរាប់
-                const paidDate = parseDateOnly(
-                    item.duty_paid_date || item.released_at || item.release_date || item.out_date || item.updated_at
-                );
-                if (paidDate) {
-                    targetDate = paidDate;
-                } else if (savedDays > 0) {
-                    return savedDays;
-                }
-            } else {
-                const status = String(item.customs_status || item.status || '').toLowerCase();
-                if (status.includes('out')) {
-                    const updateDate = parseDateOnly(item.updated_at || item.release_date || item.out_date);
-                    if (updateDate) {
-                        targetDate = updateDate;
-                    }
+            const status = String(item.customs_status || item.status || '').toLowerCase();
+            if (status.includes('out')) {
+                const updateDate = parseDateOnly(item.updated_at || item.release_date || item.out_date);
+                if (updateDate) {
+                    targetDate = updateDate;
                 }
             }
 
             const diffTime = targetDate - entryDate;
             const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-            const calculated = diffDays >= 0 ? diffDays : 0;
-
-            if (calculated === 0 && savedDays > 0) {
-                return savedDays;
-            }
-            return calculated;
+            return diffDays >= 0 ? diffDays : 0;
         }
 
         function checkIsBWHDepartment() {
@@ -695,8 +713,11 @@
 
                 const customsStatusRaw = item.customs_status || item.status || '';
                 const isPaid = isDutyPaidStatus(item);
+                const paidDateStr = getDutyPaidDateStr(item);
+                const entryAndPaidDateHtml = isPaid && paidDateStr && paidDateStr !== '-'
+                    ? `<div>ចូល៖ ${recordDate}</div><span class="date-subline"><i class="fa-solid fa-check"></i> បង់ពន្ធ៖ ${paidDateStr}</span>`
+                    : `${recordDate}`;
 
-                // រក្សាថ្ងៃចាស់ (previous_days) ជានិច្ច មិនឱ្យបាត់ពេលបង់ពន្ធរួច
                 let currentDays = calculateDaysInBonded(item);
                 let previousDays = Math.max(0, parseInt(item.previous_days, 10) || 0);
                 let totalDays = currentDays + previousDays;
@@ -716,7 +737,7 @@
                 if (isPaid) {
                     daysBadgeClass = 'badge-completed-days';
                     daysIcon = 'fa-check-circle';
-                    warningText = ' (បានបង់ពន្ធរួច - រក្សាចំនួនថ្ងៃ)';
+                    warningText = ' (បានបង់ពន្ធរួច - ឈប់រាប់ថ្ងៃ និងរក្សាថ្ងៃចាស់)';
                 } else {
                     if (totalDays >= 180) {
                         daysBadgeClass = 'badge-danger-days';
@@ -742,7 +763,7 @@
                         <td>${item.cargo_name || item.cargo}</td>
                         <td>${item.owner_name || item.owner}</td>
                         <td><span class="badge ${badgeClass}">${typeText}</span></td>
-                        <td>${recordDate}</td>
+                        <td>${entryAndPaidDateHtml}</td>
                         <td>
                             <span class="badge ${daysBadgeClass}" title="${warningText.trim()}">
                                 <i class="fa-solid ${daysIcon} me-1"></i> ${totalDays} ថ្ងៃ
@@ -819,18 +840,27 @@
                 }
             } else {
                 const existingItem = bwhData.find(d => d.id == id);
-                if (existingItem) {
-                    const currentTotalBeforeSave = calculateDaysInBonded(existingItem) + (Math.max(0, parseInt(existingItem.previous_days, 10) || 0));
-                    payload.days_in_bonded = currentTotalBeforeSave;
-                    payload.previous_days = Math.max(0, parseInt(existingItem.previous_days, 10) || 0);
-                }
+                const prevDays = existingItem ? Math.max(0, parseInt(existingItem.previous_days, 10) || 0) : 0;
+                payload.previous_days = prevDays;
+
                 if (isPaidNow) {
                     const alreadyPaidBefore = existingItem && isDutyPaidStatus(existingItem);
-                    payload.duty_paid_date = (alreadyPaidBefore && (existingItem.duty_paid_date || existingItem.released_at || existingItem.release_date))
-                        ? formatDateOnlyStr(existingItem.duty_paid_date || existingItem.released_at || existingItem.release_date)
+                    const existingPaidDate = existingItem && (existingItem.duty_paid_date || existingItem.released_at || existingItem.release_date);
+                    const resolvedPaidDate = alreadyPaidBefore && existingPaidDate
+                        ? formatDateOnlyStr(existingPaidDate)
                         : todayStr;
+                    payload.duty_paid_date = resolvedPaidDate;
+
+                    const entryDate = existingItem ? parseDateOnly(existingItem.record_date || existingItem.date || existingItem.created_at) : null;
+                    const paidDateObj = parseDateOnly(resolvedPaidDate);
+                    if (entryDate && paidDateObj) {
+                        payload.days_in_bonded = Math.max(0, Math.floor((paidDateObj - entryDate) / (1000 * 60 * 60 * 24)));
+                    } else if (existingItem) {
+                        payload.days_in_bonded = calculateDaysInBonded(existingItem);
+                    }
                 } else {
                     payload.duty_paid_date = null;
+                    payload.days_in_bonded = existingItem ? (parseInt(existingItem.days_in_bonded, 10) || 0) : 0;
                 }
             }
 
