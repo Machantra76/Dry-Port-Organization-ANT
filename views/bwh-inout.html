@@ -800,13 +800,22 @@
             const todayStr = new Date().toISOString().split('T')[0];
             const existingItem = id ? bwhData.find(d => d.id == id) : null;
 
+            const prevMovementType = existingItem
+                ? String(existingItem.movement_type || existingItem.type || 'IN').toUpperCase()
+                : 'IN';
+            const changedToOutNow = Boolean(id) && movement_type === 'OUT' && prevMovementType !== 'OUT';
+
             const existingRawDate = existingItem
                 ? (existingItem.record_date || existingItem.date || existingItem.created_at || existingItem.in_date || '')
                 : '';
             const existingFormattedDate = existingRawDate ? formatDateOnlyStr(existingRawDate) : '';
-            const safeRecordDate = (existingFormattedDate && existingFormattedDate !== '-')
+            const fallbackDate = (existingFormattedDate && existingFormattedDate !== '-')
                 ? existingFormattedDate
                 : todayStr;
+
+            const finalRecordDate = !id
+                ? todayStr
+                : (changedToOutNow ? todayStr : fallbackDate);
 
             const payload = {
                 container_number,
@@ -815,14 +824,20 @@
                 owner_name,
                 movement_type,
                 customs_status,
-                record_date: id ? safeRecordDate : todayStr
+                record_date: finalRecordDate
             };
 
             if (!id) {
                 payload.days_in_bonded = 0;
+                payload.previous_days = 0;
                 if (isPaidNow) {
                     payload.duty_paid_date = todayStr;
                 }
+            } else if (changedToOutNow) {
+                // ប្ដូរមក "ចេញ (OUT)" -> កំណត់កាលបរិច្ឆេទថ្មី និងចាប់ផ្ដើមរាប់ថ្ងៃសាជាថ្មី
+                payload.days_in_bonded = 0;
+                payload.previous_days = 0;
+                payload.duty_paid_date = isPaidNow ? todayStr : null;
             } else {
                 if (existingItem) {
                     const currentTotalBeforeSave = calculateDaysInBonded(existingItem) + (Math.max(0, parseInt(existingItem.previous_days, 10) || 0));
