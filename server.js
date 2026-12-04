@@ -317,7 +317,6 @@ async function initializeDatabase() {
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
         `);
-        // ធានាថាALTER TABLE ប្រសិនបើមានតារាងរួចហើយ គឺដូរប្រភេទជា TIMESTAMP តែម្តង
         await client.query(`ALTER TABLE container_yard_locations ALTER COLUMN updated_date TYPE TIMESTAMP USING updated_date::TIMESTAMP;`).catch(() => {});
 
         // ១៦. តារាងការថែទាំ និងជួសជុលកុងតឺន័រ (Container Repair Logs)
@@ -567,6 +566,7 @@ async function initializeDatabase() {
                 movement_type VARCHAR(50) NOT NULL,
                 record_date TIMESTAMP NOT NULL,
                 days_in_bonded INT DEFAULT 0,
+                previous_days INT DEFAULT 0,
                 customs_status VARCHAR(150) NOT NULL,
                 duty_paid_date DATE,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -821,7 +821,6 @@ app.get('/api/users', async (req, res) => {
     }
 });
 
-// 🌟 API Route: បុគ្គលិកប្តូរពាក្យសម្ងាត់ដោយខ្លួនឯង (Change Password)
 app.put('/api/users/:id/change-password', async (req, res) => {
     const { id } = req.params;
     const { oldPassword, newPassword } = req.body;
@@ -855,7 +854,6 @@ app.put('/api/users/:id/change-password', async (req, res) => {
     }
 });
 
-// 🌟 API Route: Admin Reset ពាក្យសម្ងាត់ឱ្យបុគ្គលិក (Reset Password)
 app.put('/api/users/:id/reset-password', async (req, res) => {
     const { id } = req.params;
     const { newPassword } = req.body;
@@ -1101,7 +1099,6 @@ app.put('/api/users/:id', async (req, res) => {
     }
 });
 
-// 🌟 កូដ Backend សម្រាប់លុបទិន្នន័យ Delivered លើសពី 7 ថ្ងៃដោយស្វ័យប្រវត្តិ (ដូរពី db.query មកជា pool.query)
 function cleanOldDeliveredCargo() {
     const deleteQuery = "DELETE FROM cargo_gates WHERE status = 'Delivered' AND gate_date < NOW() - INTERVAL 7 DAY";
     pool.query(deleteQuery, (err, result) => {
@@ -1113,9 +1110,8 @@ function cleanOldDeliveredCargo() {
     });
 }
 
-// ហៅឱ្យវាពិនិត្យលុបពេល Server ចាប់ផ្តើមដំណើរការ និងរៀងរាល់ ២៤ម៉ោងម្តង
 cleanOldDeliveredCargo();
-setInterval(cleanOldDeliveredCargo, 24 * 60 * 60 * 1000); // រៀងរាល់ ២៤ ម៉ោង
+setInterval(cleanOldDeliveredCargo, 24 * 60 * 60 * 1000);
 
 // ==========================================
 // API Routes: កែប្រែ និងលុបចំណាយ (Expenses)
@@ -1266,9 +1262,10 @@ app.put('/api/bwh-records/:id/renew', async (req, res) => {
                 record_date = $2,
                 duty_paid_date = NULL
             WHERE id = $3
+            RETURNING *;
         `;
-        await pool.query(query, [current_days, record_date, id]);
-        res.json({ success: true, message: 'បានបន្តកាលបរិច្ឆេទថ្មី និងរក្សាទុកប្រវត្តិដោយជោគជ័យ!' });
+        const result = await pool.query(query, [parseInt(current_days, 10) || 0, record_date, id]);
+        res.json({ success: true, message: 'បានបន្តកាលបរិច្ឆេទថ្មី និងរក្សាទុកប្រវត្តិដោយជោគជ័យ!', data: result.rows[0] });
     } catch (err) {
         console.error('Error renewing BWH record:', err);
         res.status(500).json({ success: false, error: err.message });
@@ -1630,15 +1627,15 @@ app.get('/api/bwh-records', async (req, res) => {
 });
 
 app.post('/api/bwh-records', async (req, res) => {
-    const { container_number, vehicle_vin, cargo_name, owner_name, movement_type, record_date, days_in_bonded, customs_status, duty_paid_date } = req.body;
+    const { container_number, vehicle_vin, cargo_name, owner_name, movement_type, record_date, days_in_bonded, previous_days, customs_status, duty_paid_date } = req.body;
     try {
         const formattedDate = record_date ? new Date(record_date) : new Date();
         const isPaid = isDutyPaidStatusText(customs_status);
         const resolvedPaidDate = isPaid ? (duty_paid_date || new Date().toISOString().split('T')[0]) : null;
 
         const query = `
-            INSERT INTO bonded_warehouse_records (container_number, vehicle_vin, cargo_name, owner_name, movement_type, record_date, days_in_bonded, customs_status, duty_paid_date)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *;
+            INSERT INTO bonded_warehouse_records (container_number, vehicle_vin, cargo_name, owner_name, movement_type, record_date, days_in_bonded, previous_days, customs_status, duty_paid_date)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *;
         `;
         const values = [
             container_number || 'N/A', 
@@ -1647,7 +1644,8 @@ app.post('/api/bwh-records', async (req, res) => {
             owner_name, 
             movement_type, 
             formattedDate, 
-            parseInt(days_in_bonded) || 0, 
+            parseInt(days_in_bonded, 10) || 0,
+            parseInt(previous_days, 10) || 0,
             customs_status,
             resolvedPaidDate
         ];
@@ -1689,10 +1687,10 @@ app.delete('/api/bwh-records/:id', async (req, res) => {
 
 app.put('/api/bwh-records/:id', async (req, res) => {
     const { id } = req.params;
-    const { container_number, vehicle_vin, cargo_name, owner_name, movement_type, record_date, days_in_bonded, customs_status, duty_paid_date } = req.body;
+    const { container_number, vehicle_vin, cargo_name, owner_name, movement_type, record_date, days_in_bonded, previous_days, customs_status, duty_paid_date } = req.body;
     
     try {
-        const existingRes = await pool.query('SELECT duty_paid_date FROM bonded_warehouse_records WHERE id = $1', [id]);
+        const existingRes = await pool.query('SELECT duty_paid_date, previous_days FROM bonded_warehouse_records WHERE id = $1', [id]);
         if (existingRes.rows.length === 0) {
             return res.status(404).json({ success: false, error: 'រកមិនឃើញទិន្នន័យ BWH នេះទេ។' });
         }
@@ -1703,12 +1701,29 @@ app.put('/api/bwh-records/:id', async (req, res) => {
             ? (duty_paid_date || existingPaidDate || new Date().toISOString().split('T')[0])
             : null;
 
+        const existingPrevDays = Math.max(0, parseInt(existingRes.rows[0].previous_days, 10) || 0);
+        const resolvedPrevDays = (previous_days !== undefined && previous_days !== null)
+            ? Math.max(0, parseInt(previous_days, 10) || 0)
+            : existingPrevDays;
+
         const query = `
             UPDATE bonded_warehouse_records 
-            SET container_number = $1, vehicle_vin = $2, cargo_name = $3, owner_name = $4, movement_type = $5, record_date = $6, days_in_bonded = $7, customs_status = $8, duty_paid_date = $9
-            WHERE id = $10 RETURNING *;
+            SET container_number = $1, vehicle_vin = $2, cargo_name = $3, owner_name = $4, movement_type = $5, record_date = $6, days_in_bonded = $7, previous_days = $8, customs_status = $9, duty_paid_date = $10
+            WHERE id = $11 RETURNING *;
         `;
-        const values = [container_number || 'N/A', vehicle_vin || null, cargo_name, owner_name, movement_type, record_date, days_in_bonded, customs_status, resolvedPaidDate, id];
+        const values = [
+            container_number || 'N/A',
+            vehicle_vin || null,
+            cargo_name,
+            owner_name,
+            movement_type,
+            record_date,
+            parseInt(days_in_bonded, 10) || 0,
+            resolvedPrevDays,
+            customs_status,
+            resolvedPaidDate,
+            id
+        ];
         const result = await pool.query(query, values);
 
         if (isPaid) {
@@ -1994,9 +2009,6 @@ app.get('/api/customs-documents', async (req, res) => {
     }
 });
 
-// ==========================================
-// API Route: មើល ឬទាញយកឯកសារ PDF របស់ Customs Documents ពី Database
-// ==========================================
 app.get('/api/customs-documents/:id/pdf', async (req, res) => {
     const { id } = req.params;
     try {
@@ -2018,9 +2030,6 @@ app.get('/api/customs-documents/:id/pdf', async (req, res) => {
     }
 });
 
-// ==========================================
-// API Route: មើល ឬទាញយកឯកសារ DO PDF របស់ Customs Documents ពី Database
-// ==========================================
 app.get('/api/customs-documents/:id/do-pdf', async (req, res) => {
     const { id } = req.params;
     try {
@@ -2042,9 +2051,6 @@ app.get('/api/customs-documents/:id/do-pdf', async (req, res) => {
     }
 });
 
-// ==========================================
-// API Route: មើល ឬទាញយកឯកសារ PDF របស់ Customs System Data ពី Database
-// ==========================================
 app.get('/api/customs-system-data/:id/pdf', async (req, res) => {
     const { id } = req.params;
     try {
@@ -2066,9 +2072,6 @@ app.get('/api/customs-system-data/:id/pdf', async (req, res) => {
     }
 });
 
-// ==========================================
-// API Route: មើល ឬទាញយកឯកសារ Manifest PDF របស់ Customs System Data ពី Database
-// ==========================================
 app.get('/api/customs-system-data/:id/manifest-pdf', async (req, res) => {
     const { id } = req.params;
     try {
@@ -2090,7 +2093,6 @@ app.get('/api/customs-system-data/:id/manifest-pdf', async (req, res) => {
     }
 });
 
-// 🌟 POST Customs Document ជាមួយ Duplicate Check និង Upload DO PDF
 app.post('/api/customs-documents', upload.fields([
     { name: 'pdf_file', maxCount: 1 },
     { name: 'do_pdf_file', maxCount: 1 }
@@ -2136,7 +2138,6 @@ app.post('/api/customs-documents', upload.fields([
     }
 });
 
-// 🌟 PUT Customs Document ជាមួយ Duplicate Check និង Upload DO PDF
 app.put('/api/customs-documents/:id', upload.fields([
     { name: 'pdf_file', maxCount: 1 },
     { name: 'do_pdf_file', maxCount: 1 }
@@ -3370,7 +3371,6 @@ app.post('/api/fleet/container-yard', async (req, res) => {
     }
 });
 
-// API សម្រាប់កែប្រែ/ដោះដូរ (ដែលមានស្រាប់របស់អ្នក)
 app.put('/api/fleet/container-yard/:id', async (req, res) => {
     const { id } = req.params;
     const { container_number, container_size, container_type, shipping_line, block_code, row_number, tier_number, status, updated_date, notes } = req.body;
@@ -3400,7 +3400,6 @@ app.put('/api/fleet/container-yard/:id', async (req, res) => {
     }
 });
 
-// 🌟 API DELETE សម្រាប់លុបទិន្នន័យទីតាំងកុងតឺន័រ
 app.delete('/api/fleet/container-yard/:id', async (req, res) => {
     const { id } = req.params;
     try {
@@ -3688,26 +3687,12 @@ app.put('/api/fleet/container-gate-out/:id', async (req, res) => {
         res.status(500).json({ success: false, error: 'កំហុសក្នុងការកែប្រែ/ដោះដូរទិន្នន័យ' });
     }
 });
-// 🌟 API សម្រាប់លុបទិន្នន័យ Gate-Out តាម ID
+
 app.delete('/api/fleet/container-gate-out/:id', async (req, res) => {
     const { id } = req.params;
     const client = await pool.connect();
     try {
         await client.query('BEGIN');
-
-        // (ជាជម្រើស) បើអ្នកចង់ឱ្យពេលលុប Gate-Out រួច ឱ្យវាដូរស្ថានភាពកុងតឺន័រក្នុង Yard មកជា Stored វិញ អ្នកអាចបើកកូដខាងក្រោមនេះ៖
-        /*
-        const gateOutRecord = await client.query('SELECT container_number FROM container_gate_out WHERE id = $1', [id]);
-        if (gateOutRecord.rows.length > 0) {
-            const containerNo = gateOutRecord.rows[0].container_number;
-            await client.query(
-                `UPDATE container_yard_locations SET status = 'Stored', updated_date = CURRENT_TIMESTAMP WHERE container_number = $1`,
-                [containerNo]
-            );
-        }
-        */
-
-        // លុបទិន្នន័យចេញពីតារាង container_gate_out
         const deleteResult = await client.query('DELETE FROM container_gate_out WHERE id = $1 RETURNING *', [id]);
 
         if (deleteResult.rows.length === 0) {
@@ -3900,7 +3885,7 @@ app.post('/api/wms-oms', async (req, res) => {
             INSERT INTO wms_oms_records (item_code, item_name, system_type, quantity, location_status)
             VALUES ($1, $2, $3, $4, $5) RETURNING *;
         `;
-        const values = [item_code, item_name, system_type, parseInt(quantity) || 0, location_status];
+        const values = [item_code, item_name, system_type, parseInt(quantity, 10) || 0, location_status];
         const result = await pool.query(query, values);
         res.json({ success: true, data: result.rows[0] });
     } catch (err) {
