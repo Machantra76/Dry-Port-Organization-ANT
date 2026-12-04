@@ -817,6 +817,14 @@
                 ? todayStr
                 : (changedToOutNow ? todayStr : fallbackDate);
 
+            const existingPreviousDays = existingItem
+                ? Math.max(0, parseInt(existingItem.previous_days, 10) || 0)
+                : 0;
+            const existingCurrentDays = existingItem
+                ? calculateDaysInBonded(existingItem)
+                : 0;
+            const totalDaysBeforeChange = existingCurrentDays + existingPreviousDays;
+
             const payload = {
                 container_number,
                 vehicle_vin,
@@ -834,16 +842,13 @@
                     payload.duty_paid_date = todayStr;
                 }
             } else if (changedToOutNow) {
-                // ប្ដូរមក "ចេញ (OUT)" -> កំណត់កាលបរិច្ឆេទថ្មី និងចាប់ផ្ដើមរាប់ថ្ងៃសាជាថ្មី
+                // ប្ដូរមក "ចេញ (OUT)" -> update កាលបរិច្ឆេទថ្មី ហើយរក្សាចំនួនថ្ងៃចាស់ទុកជាប្រវត្តិ (previous_days)
+                payload.previous_days = totalDaysBeforeChange;
                 payload.days_in_bonded = 0;
-                payload.previous_days = 0;
                 payload.duty_paid_date = isPaidNow ? todayStr : null;
             } else {
-                if (existingItem) {
-                    const currentTotalBeforeSave = calculateDaysInBonded(existingItem) + (Math.max(0, parseInt(existingItem.previous_days, 10) || 0));
-                    payload.days_in_bonded = currentTotalBeforeSave;
-                    payload.previous_days = Math.max(0, parseInt(existingItem.previous_days, 10) || 0);
-                }
+                payload.previous_days = existingPreviousDays;
+                payload.days_in_bonded = totalDaysBeforeChange;
                 if (isPaidNow) {
                     const alreadyPaidBefore = existingItem && isDutyPaidStatus(existingItem);
                     payload.duty_paid_date = (alreadyPaidBefore && (existingItem.duty_paid_date || existingItem.released_at || existingItem.release_date))
