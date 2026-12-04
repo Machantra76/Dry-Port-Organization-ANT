@@ -618,7 +618,6 @@
         }
 
         function calculateDaysInBonded(item) {
-            // រាប់ពី "កាលបរិច្ឆេទចូល" រហូតដល់ថ្ងៃបង់ពន្ធរួច (ឬថ្ងៃបច្ចុប្បន្នបើមិនទាន់បង់ពន្ធរួច)
             const entryDate = parseDateOnly(
                 item.record_date || item.date || item.created_at || item.in_date || item.entry_date
             );
@@ -633,7 +632,6 @@
             targetDate.setHours(0, 0, 0, 0);
 
             if (isPaid) {
-                // ប្រើថ្ងៃបង់ពន្ធរួច (duty_paid_date) ដើម្បីឈប់រាប់បន្ត និងរក្សាថ្ងៃដែលបានរាប់
                 const paidDate = parseDateOnly(
                     item.duty_paid_date || item.released_at || item.release_date || item.out_date || item.updated_at
                 );
@@ -696,7 +694,6 @@
                 const customsStatusRaw = item.customs_status || item.status || '';
                 const isPaid = isDutyPaidStatus(item);
 
-                // រក្សាថ្ងៃចាស់ (previous_days) ជានិច្ច មិនឱ្យបាត់ពេលបង់ពន្ធរួច
                 let currentDays = calculateDaysInBonded(item);
                 let previousDays = Math.max(0, parseInt(item.previous_days, 10) || 0);
                 let totalDays = currentDays + previousDays;
@@ -799,26 +796,34 @@
             const movement_type = document.getElementById('movementType').value;
             const customs_status = document.getElementById('customsStatus').value;
 
+            const isPaidNow = isDutyPaidStatus({ customs_status });
+            const todayStr = new Date().toISOString().split('T')[0];
+            const existingItem = id ? bwhData.find(d => d.id == id) : null;
+
+            const existingRawDate = existingItem
+                ? (existingItem.record_date || existingItem.date || existingItem.created_at || existingItem.in_date || '')
+                : '';
+            const existingFormattedDate = existingRawDate ? formatDateOnlyStr(existingRawDate) : '';
+            const safeRecordDate = (existingFormattedDate && existingFormattedDate !== '-')
+                ? existingFormattedDate
+                : todayStr;
+
             const payload = {
                 container_number,
                 vehicle_vin,
                 cargo_name,
                 owner_name,
                 movement_type,
-                customs_status
+                customs_status,
+                record_date: id ? safeRecordDate : todayStr
             };
 
-            const isPaidNow = isDutyPaidStatus({ customs_status });
-            const todayStr = new Date().toISOString().split('T')[0];
-
             if (!id) {
-                payload.record_date = todayStr;
                 payload.days_in_bonded = 0;
                 if (isPaidNow) {
                     payload.duty_paid_date = todayStr;
                 }
             } else {
-                const existingItem = bwhData.find(d => d.id == id);
                 if (existingItem) {
                     const currentTotalBeforeSave = calculateDaysInBonded(existingItem) + (Math.max(0, parseInt(existingItem.previous_days, 10) || 0));
                     payload.days_in_bonded = currentTotalBeforeSave;
