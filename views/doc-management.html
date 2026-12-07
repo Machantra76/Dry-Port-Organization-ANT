@@ -19,7 +19,7 @@
             color: #333;
         }
         .main-container {
-            max-width: 1360px;
+            max-width: 1400px;
             margin: 20px auto;
             background: #ffffff;
             padding: 24px 28px;
@@ -270,18 +270,29 @@
             color: white !important;
             text-align: center;
             vertical-align: middle;
-            font-size: 0.9rem;
+            font-size: 0.84rem;
+            padding: 8px 6px !important;
         }
         .table tbody td {
             vertical-align: middle;
-            font-size: 0.88rem;
+            font-size: 0.82rem;
             text-align: center;
+            padding: 7px 6px !important;
         }
-        
+        .ref-col-cell {
+            max-width: 210px;
+            word-break: break-word;
+            white-space: normal;
+            line-height: 1.35;
+        }
         .action-column {
             white-space: nowrap;
             width: 1%;
             text-align: center;
+        }
+        .action-column .btn {
+            padding: 3px 7px;
+            font-size: 0.76rem;
         }
 
         .filter-action-bar {
@@ -671,10 +682,10 @@
         </div>
 
         <div class="table-responsive">
-            <table class="table table-bordered table-hover">
+            <table class="table table-bordered table-hover align-middle mb-0">
                 <thead>
                     <tr>
-                        <th class="table-custom-header">ល.រ (No.)</th>
+                        <th class="table-custom-header">ល.រ</th>
                         <th class="table-custom-header">លេខឯកសារ / ប្រកាស</th>
                         <th class="table-custom-header">ម្ចាស់ក្រុមហ៊ុន</th>
                         <th class="table-custom-header">ប្រភេទឯកសារ</th>
@@ -1005,7 +1016,7 @@
                     <td><span class="badge bg-secondary">${item.document_type}</span></td>
                     <td>${item.document_date ? item.document_date.split('T')[0] : '-'}</td>
                     <td>${item.officer_name}</td>
-                    <td>${item.reference_no || '-'}</td>
+                    <td class="ref-col-cell">${item.reference_no || '-'}</td>
                     <td><span class="badge bg-info text-dark">${item.notes || '-'}</span></td>
                     <td><span class="badge ${statusBadge}">${item.status}</span></td>
                     <td class="no-print action-column">
