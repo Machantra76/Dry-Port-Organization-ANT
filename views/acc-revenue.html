@@ -21,8 +21,8 @@
             border-radius: 12px;
             box-shadow: 0 4px 15px rgba(0,0,0,0.05);
         }
-        
-        /* តម្រឹមទំហំប៊ូតុងរុករកខាងលើឱ្យប៉ុនគ្នា និងស្មើជួរគ្នាតាំងអស់ */
+
+        /* តម្រឹមទំហំប៊ូតុងរុករកខាងលើឱ្យប៉ុនគ្នា និងស្មើជួរគ្នាទាំងអស់ */
         .top-nav-buttons {
             display: flex;
             flex-wrap: wrap;
@@ -152,7 +152,7 @@
             height: auto;
         }
         .submit-btn:hover { background: #059669; }
-        
+
         .filter-btn { background: #2563eb; color: white; }
         .filter-btn:hover { background: #1d4ed8; }
 
@@ -196,7 +196,7 @@
             display: inline-block;
         }
 
-        /* រៀបចំប៊ូតុង Print និង Edit ក្នុងតារាង */
+        /* រៀបចំប៊ូតុង Print និង Edit ក្នុងតារាងឱ្យស្អាត និងរៀបរយ */
         .action-group {
             display: inline-flex;
             align-items: center;
@@ -258,7 +258,7 @@
 </head>
 <body>
     <div class="container">
-        <!-- ប៊ូតុងរុករក និងប្តូរទិដ្ឋភាព (ទំហំ និងកម្ពស់ប៉ុនគ្នាទាំងស្រុង) -->
+        <!-- ប៊ូតុងរុករក និងប្តូរទិដ្ឋភាព -->
         <div class="top-nav-buttons no-print">
             <a href="/" class="back-btn">← ត្រឡប់ទៅ Dashboard វិញ (Back to Dashboard)</a>
             <button type="button" id="btnShowTable" class="btn-nav-table" onclick="switchSection('table')">
@@ -268,7 +268,7 @@
                 <i class="fa-solid fa-plus-circle"></i> កត់ត្រាប្រាក់ចំណូលថ្មី
             </button>
         </div>
-        
+
         <div class="invoice-header">
             <h2>ANT DRY PORT</h2>
             <h3>របាយការណ៍ប្រាក់ចំណូល (REVENUE REPORT & INVOICE)</h3>
@@ -277,7 +277,7 @@
 
         <h1>គណនេយ្យប្រាក់ចំណូល</h1>
         <div class="eng-sub">Revenue Accounting, Filter & Invoice System</div>
-        
+
         <!-- Form សម្រាប់បញ្ចូលទិន្នន័យ -->
         <div class="section-box no-print" id="formSection">
             <h3 id="formTitle">កត់ត្រាប្រាក់ចំណូលថ្មី (Record New Revenue)</h3>
@@ -326,7 +326,7 @@
         <!-- ផ្នែកត្រងតាមកាលបរិច្ឆេទ (លាក់ទុកដំបូង) -->
         <div class="section-box" id="tableSection" style="display: none;">
             <h3 style="margin-top: 0; padding-bottom: 8px;">តារាងរបាយការណ៍ និងការត្រងទិន្នន័យ (Revenue Report & Filter)</h3>
-            
+
             <div class="filter-row no-print" style="margin-top: 15px;">
                 <div>
                     <label>ចាប់ពីថ្ងៃទី (From Date):</label>
@@ -389,6 +389,46 @@
             if (revenueDateInput) {
                 revenueDateInput.valueAsDate = new Date();
             }
+
+            // ចាប់ព្រឹត្តិការណ៍ចុចប៊ូតុង វិក្កយបត្រ និង កែ ក្នុងតារាងតាម Event Delegation
+            const tbody = document.getElementById('revenueTableBody');
+            if (tbody) {
+                tbody.addEventListener('click', (event) => {
+                    const printBtn = event.target.closest('.js-print-row');
+                    if (printBtn) {
+                        const idx = Number(printBtn.getAttribute('data-index'));
+                        const item = revenuesCache[idx];
+                        if (!item) return;
+                        const dateStr = item.revenue_date ? String(item.revenue_date).split('T')[0] : '';
+                        printInvoice(
+                            item.id,
+                            dateStr,
+                            item.category || '',
+                            item.description || '-',
+                            item.received_by || '',
+                            item.amount ?? 0
+                        );
+                        return;
+                    }
+
+                    const editBtn = event.target.closest('.js-edit-row');
+                    if (editBtn) {
+                        const idx = Number(editBtn.getAttribute('data-index'));
+                        const item = revenuesCache[idx];
+                        if (!item) return;
+                        const dateStr = item.revenue_date ? String(item.revenue_date).split('T')[0] : '';
+                        editRevenue(
+                            item.id,
+                            dateStr,
+                            item.category || '',
+                            item.description || '',
+                            item.received_by || '',
+                            item.amount ?? ''
+                        );
+                    }
+                });
+            }
+
             loadRevenues();
         });
 
@@ -421,7 +461,7 @@
 
             const from = filterFromElem ? filterFromElem.value : '';
             const to = filterToElem ? filterToElem.value : '';
-            
+
             let url = '/api/revenues';
             if (from && to) {
                 url += `?from=${from}&to=${to}`;
@@ -430,46 +470,47 @@
             try {
                 const response = await fetch(url);
                 const data = await response.json();
-                
+
                 const revenues = data.revenues || data;
                 revenuesCache = Array.isArray(revenues) ? revenues : [];
 
                 const tbody = document.getElementById('revenueTableBody');
                 if (!tbody) return;
                 tbody.innerHTML = '';
-                
+
                 if (revenuesCache.length === 0) {
                     tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: #64748b;">មិនមានទិន្នន័យប្រាក់ចំណូលក្នុងអំឡុងពេលនេះទេ (No revenue data found)</td></tr>';
                     return;
                 }
-                
+
+                let rowsHtml = '';
                 revenuesCache.forEach((item, index) => {
                     const formattedDate = item.revenue_date ? new Date(item.revenue_date).toLocaleDateString('km-KH') : '-';
                     const descDisplay = item.description ? formatMultilineHtml(item.description) : '-';
-                    
-                    const actionsHtml = `
-                        <div class="action-group">
-                            <button type="button" class="btn-row-action btn-row-print" onclick="printInvoiceByIndex(${index})" title="បោះពុម្ពវិក្កយបត្រ">
-                                <i class="fa-solid fa-receipt"></i> វិក្កយបត្រ
-                            </button>
-                            <button type="button" class="btn-row-action btn-row-edit" onclick="editRevenueByIndex(${index})" title="កែប្រែទិន្នន័យ">
-                                <i class="fa-solid fa-pen-to-square"></i> កែ
-                            </button>
-                        </div>
-                    `;
+                    const amountNum = parseFloat(item.amount);
+                    const amountDisplay = isNaN(amountNum) ? '0.00' : amountNum.toFixed(2);
 
-                    tbody.innerHTML += `<tr>
-                        <td>${formattedDate}</td>
+                    rowsHtml += `<tr>
+                        <td>${escapeHtml(formattedDate)}</td>
                         <td><strong>${escapeHtml(item.category)}</strong></td>
                         <td>${descDisplay}</td>
                         <td>${escapeHtml(item.received_by)}</td>
-                        <td><span class="badge-revenue">+$${parseFloat(item.amount).toFixed(2)}</span></td>
+                        <td><span class="badge-revenue">+$${amountDisplay}</span></td>
                         <td class="no-print">
-                           ${actionsHtml}
+                            <div class="action-group">
+                                <button type="button" class="btn-row-action btn-row-print js-print-row" data-index="${index}" title="បោះពុម្ពវិក្កយបត្រ">
+                                    <i class="fa-solid fa-receipt"></i> វិក្កយបត្រ
+                                </button>
+                                <button type="button" class="btn-row-action btn-row-edit js-edit-row" data-index="${index}" title="កែប្រែទិន្នន័យ">
+                                    <i class="fa-solid fa-pen-to-square"></i> កែ
+                                </button>
+                            </div>
                         </td>
                     </tr>`;
                 });
-            } catch (err) { 
+
+                tbody.innerHTML = rowsHtml;
+            } catch (err) {
                 console.error(err);
                 const tbody = document.getElementById('revenueTableBody');
                 if (tbody) {
@@ -485,34 +526,6 @@
             if (filterFromElem) filterFromElem.value = '';
             if (filterToElem) filterToElem.value = '';
             loadRevenues();
-        }
-
-        function editRevenueByIndex(index) {
-            const item = revenuesCache[index];
-            if (!item) return;
-            const dateStr = item.revenue_date ? String(item.revenue_date).split('T')[0] : '';
-            editRevenue(
-                item.id,
-                dateStr,
-                item.category || '',
-                item.description || '',
-                item.received_by || '',
-                item.amount ?? ''
-            );
-        }
-
-        function printInvoiceByIndex(index) {
-            const item = revenuesCache[index];
-            if (!item) return;
-            const dateStr = item.revenue_date ? String(item.revenue_date).split('T')[0] : '';
-            printInvoice(
-                item.id,
-                dateStr,
-                item.category || '',
-                item.description || '-',
-                item.received_by || '',
-                item.amount ?? 0
-            );
         }
 
         function editRevenue(id, date, category, desc, receiver, amount) {
@@ -545,8 +558,14 @@
             const yearVal = isNaN(parsedDate.getFullYear()) ? new Date().getFullYear() : parsedDate.getFullYear();
             const invoiceNo = `INV-${yearVal}-${String(id).padStart(4, '0')}`;
             const descHtml = formatMultilineHtml(desc || '-');
-            
+            const amountNum = parseFloat(amount);
+            const amountDisplay = isNaN(amountNum) ? '0.00' : amountNum.toFixed(2);
+
             const printWindow = window.open('', '_blank');
+            if (!printWindow) {
+                alert('សូមអនុញ្ញាត Pop-up ក្នុង Browser ដើម្បីបោះពុម្ពវិក្កយបត្រ!');
+                return;
+            }
             printWindow.document.write(`
                 <html>
                 <head>
@@ -576,7 +595,7 @@
                         <div class="info-row"><span class="label">ប្រភេទចំណូល (Category):</span> <span class="value-multiline">${escapeHtml(category)}</span></div>
                         <div class="info-row"><span class="label">Container​ No/លេខឡាន:</span> <span class="value-multiline">${descHtml}</span></div>
                         <div class="info-row"><span class="label">អ្នកទទួលប្រាក់ (Received By):</span> <span class="value-multiline">${escapeHtml(receiver)}</span></div>
-                        <div class="total-box">ទឹកប្រាក់សរុប (Total Amount): $${parseFloat(amount).toFixed(2)}</div>
+                        <div class="total-box">ទឹកប្រាក់សរុប (Total Amount): $${amountDisplay}</div>
                         <div class="footer">
                             <div><br><br>..................................................<br>ហត្ថលេខាអ្នកបង់ប្រាក់<br>Payer's Signature</div>
                             <div><br><br>..................................................<br>ហត្ថលេខាអ្នកទទួលប្រាក់<br>Receiver's Signature</div>
@@ -597,7 +616,7 @@
                 e.preventDefault();
                 const editIdElem = document.getElementById('editId');
                 const editId = editIdElem ? editIdElem.value : '';
-                
+
                 const body = {
                     revenue_date: document.getElementById('revenue_date').value,
                     category: document.getElementById('category').value,
@@ -620,12 +639,12 @@
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(body)
                     });
-                    
+
                     if (res.ok) {
                         alert(editId ? 'បានកែប្រែទិន្នន័យដោយជោគជ័យ!' : 'បានរក្សាទុកប្រាក់ចំណូលដោយជោគជ័យ!');
                         revenueForm.reset();
                         if (editIdElem) editIdElem.value = '';
-                        
+
                         const formTitle = document.getElementById('formTitle');
                         const submitBtn = document.getElementById('submitBtn');
                         const revenueDate = document.getElementById('revenue_date');
@@ -633,7 +652,7 @@
                         if (formTitle) formTitle.textContent = 'កត់ត្រាប្រាក់ចំណូលថ្មី (Record New Revenue)';
                         if (submitBtn) submitBtn.textContent = 'រក្សាទុកប្រាក់ចំណូល (Save Revenue)';
                         if (revenueDate) revenueDate.valueAsDate = new Date();
-                        
+
                         loadRevenues();
                         switchSection('table');
                     } else {
@@ -648,3 +667,5 @@
     </script>
 </body>
 </html>
+
+
