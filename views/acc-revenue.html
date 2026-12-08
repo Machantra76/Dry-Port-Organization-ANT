@@ -98,6 +98,9 @@
             .filter-row {
                 grid-template-columns: 1fr 1fr;
             }
+            .form-row {
+                grid-template-columns: 1fr;
+            }
         }
         label {
             font-weight: 600;
@@ -163,6 +166,7 @@
             text-align: left;
             border-bottom: 1px solid #e2e8f0;
             font-size: 14px;
+            vertical-align: top;
         }
         th {
             background: #1e3c72;
@@ -179,15 +183,51 @@
             border-radius: 4px;
             font-size: 13px;
             font-weight: 700;
+            display: inline-block;
         }
-        .action-link {
-            color: #2563eb;
-            text-decoration: none;
+
+        /* រៀបចំប៊ូតុង Print និង Edit ឱ្យស្អាត និងរៀបរយ */
+        .action-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: nowrap;
+        }
+        .btn-row-action {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            height: 32px;
+            padding: 0 10px;
+            font-size: 12.5px;
             font-weight: 600;
+            border-radius: 6px;
             cursor: pointer;
-            margin-right: 8px;
+            border: 1px solid transparent;
+            transition: all 0.2s ease;
+            white-space: nowrap;
         }
-        .action-link:hover { text-decoration: underline; }
+        .btn-row-print {
+            background-color: #fef3c7;
+            color: #b45309;
+            border-color: #fde68a;
+        }
+        .btn-row-print:hover {
+            background-color: #d97706;
+            color: #ffffff;
+            border-color: #d97706;
+        }
+        .btn-row-edit {
+            background-color: #dbeafe;
+            color: #1d4ed8;
+            border-color: #bfdbfe;
+        }
+        .btn-row-edit:hover {
+            background-color: #2563eb;
+            color: #ffffff;
+            border-color: #2563eb;
+        }
 
         .invoice-header {
             display: none;
@@ -319,6 +359,22 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <script>
+        // រក្សាទុកបញ្ជីទិន្នន័យដែលទាញបាន ដើម្បីចៀសវាងបញ្ហាចុះបន្ទាត់ / quotes ក្នុង inline onclick
+        let revenuesCache = [];
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatMultilineHtml(str) {
+            return escapeHtml(str).replace(/\r?\n/g, '<br>');
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             const revenueDateInput = document.getElementById('revenue_date');
             if (revenueDateInput) {
@@ -367,28 +423,37 @@
                 const data = await response.json();
                 
                 const revenues = data.revenues || data;
+                revenuesCache = Array.isArray(revenues) ? revenues : [];
+
                 const tbody = document.getElementById('revenueTableBody');
                 if (!tbody) return;
                 tbody.innerHTML = '';
                 
-                if (!Array.isArray(revenues) || revenues.length === 0) {
+                if (revenuesCache.length === 0) {
                     tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: #64748b;">មិនមានទិន្នន័យប្រាក់ចំណូលក្នុងអំឡុងពេលនេះទេ (No revenue data found)</td></tr>';
                     return;
                 }
                 
-                revenues.forEach(item => {
+                revenuesCache.forEach((item, index) => {
                     const formattedDate = item.revenue_date ? new Date(item.revenue_date).toLocaleDateString('km-KH') : '-';
+                    const descDisplay = item.description ? formatMultilineHtml(item.description) : '-';
                     
                     const actionsHtml = `
-                        <a class="action-link" onclick="printInvoice('${item.id}', '${item.revenue_date ? item.revenue_date.split('T')[0] : ''}', '${item.category}', '${item.description || '-'}', '${item.received_by}', '${item.amount}')">🧾 វិក្កយបត្រ</a>
-                        <a class="action-link" onclick="editRevenue('${item.id}', '${item.revenue_date ? item.revenue_date.split('T')[0] : ''}', '${item.category}', '${item.description || ''}', '${item.received_by}', '${item.amount}')">✏️ កែ</a>
+                        <div class="action-group">
+                            <button type="button" class="btn-row-action btn-row-print" onclick="printInvoiceByIndex(${index})" title="បោះពុម្ពវិក្កយបត្រ">
+                                <i class="fa-solid fa-receipt"></i> វិក្កយបត្រ
+                            </button>
+                            <button type="button" class="btn-row-action btn-row-edit" onclick="editRevenueByIndex(${index})" title="កែប្រែទិន្នន័យ">
+                                <i class="fa-solid fa-pen-to-square"></i> កែ
+                            </button>
+                        </div>
                     `;
 
                     tbody.innerHTML += `<tr>
                         <td>${formattedDate}</td>
-                        <td><strong>${item.category}</strong></td>
-                        <td>${item.description || '-'}</td>
-                        <td>${item.received_by}</td>
+                        <td><strong>${escapeHtml(item.category)}</strong></td>
+                        <td>${descDisplay}</td>
+                        <td>${escapeHtml(item.received_by)}</td>
                         <td><span class="badge-revenue">+$${parseFloat(item.amount).toFixed(2)}</span></td>
                         <td class="no-print">
                            ${actionsHtml}
@@ -411,6 +476,34 @@
             if (filterFromElem) filterFromElem.value = '';
             if (filterToElem) filterToElem.value = '';
             loadRevenues();
+        }
+
+        function editRevenueByIndex(index) {
+            const item = revenuesCache[index];
+            if (!item) return;
+            const dateStr = item.revenue_date ? String(item.revenue_date).split('T')[0] : '';
+            editRevenue(
+                item.id,
+                dateStr,
+                item.category || '',
+                item.description || '',
+                item.received_by || '',
+                item.amount ?? ''
+            );
+        }
+
+        function printInvoiceByIndex(index) {
+            const item = revenuesCache[index];
+            if (!item) return;
+            const dateStr = item.revenue_date ? String(item.revenue_date).split('T')[0] : '';
+            printInvoice(
+                item.id,
+                dateStr,
+                item.category || '',
+                item.description || '-',
+                item.received_by || '',
+                item.amount ?? 0
+            );
         }
 
         function editRevenue(id, date, category, desc, receiver, amount) {
@@ -438,8 +531,11 @@
         }
 
         function printInvoice(id, date, category, desc, receiver, amount) {
-            const formattedDate = date ? new Date(date).toLocaleDateString('en-US') : date;
-            const invoiceNo = `INV-${new Date(date).getFullYear()}-${String(id).padStart(4, '0')}`;
+            const parsedDate = date ? new Date(date) : new Date();
+            const formattedDate = date ? parsedDate.toLocaleDateString('en-US') : '';
+            const yearVal = isNaN(parsedDate.getFullYear()) ? new Date().getFullYear() : parsedDate.getFullYear();
+            const invoiceNo = `INV-${yearVal}-${String(id).padStart(4, '0')}`;
+            const descHtml = formatMultilineHtml(desc || '-');
             
             const printWindow = window.open('', '_blank');
             printWindow.document.write(`
@@ -453,8 +549,9 @@
                         .company-name { text-align: center; color: #1e3c72; font-size: 24px; font-weight: bold; margin-bottom: 2px; }
                         .invoice-title { text-align: center; color: #1e3c72; font-size: 22px; font-weight: bold; margin: 20px 0 15px 0; text-transform: uppercase; letter-spacing: 0.5px; }
                         .invoice-meta { display: flex; justify-content: space-between; margin-bottom: 25px; font-size: 14px; background: #f8fafc; padding: 12px; border-radius: 6px; border: 1px solid #e2e8f0; }
-                        .info-row { display: flex; justify-content: space-between; margin-bottom: 12px; border-bottom: 1px dashed #e2e8f0; padding-bottom: 8px; font-size: 15px; }
-                        .label { font-weight: bold; color: #1e3c72; }
+                        .info-row { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 12px; border-bottom: 1px dashed #e2e8f0; padding-bottom: 8px; font-size: 15px; }
+                        .label { font-weight: bold; color: #1e3c72; flex-shrink: 0; }
+                        .value-multiline { text-align: right; line-height: 1.5; word-break: break-word; }
                         .total-box { margin-top: 25px; text-align: right; font-size: 18px; font-weight: bold; color: #065f46; background: #d1fae5; padding: 12px 15px; border-radius: 6px; border: 1px solid #a7f3d0; }
                         .footer { margin-top: 50px; display: flex; justify-content: space-between; text-align: center; font-size: 14px; }
                     </style>
@@ -464,12 +561,12 @@
                         <div class="company-name">ANT DRY PORT</div>
                         <div class="invoice-title">វិក្កយបត្រទទួលប្រាក់<br><span style="font-size: 14px; color: #64748b; font-weight: normal;">OFFICIAL REVENUE INVOICE</span></div>
                         <div class="invoice-meta">
-                            <div><strong>លេខវិក្កយបត្រ (Invoice No):</strong> ${invoiceNo}</div>
-                            <div><strong>កាលបរិច្ឆេទ (Date):</strong> ${formattedDate}</div>
+                            <div><strong>លេខវិក្កយបត្រ (Invoice No):</strong> ${escapeHtml(invoiceNo)}</div>
+                            <div><strong>កាលបរិច្ឆេទ (Date):</strong> ${escapeHtml(formattedDate)}</div>
                         </div>
-                        <div class="info-row"><span class="label">ប្រភេទចំណូល (Category):</span> <span>${category}</span></div>
-                        <div class="info-row"><span class="label">Container​ No/លេខឡាន:</span> <span>${desc}</span></div>
-                        <div class="info-row"><span class="label">អ្នកទទួលប្រាក់ (Received By):</span> <span>${receiver}</span></div>
+                        <div class="info-row"><span class="label">ប្រភេទចំណូល (Category):</span> <span class="value-multiline">${escapeHtml(category)}</span></div>
+                        <div class="info-row"><span class="label">Container​ No/លេខឡាន:</span> <span class="value-multiline">${descHtml}</span></div>
+                        <div class="info-row"><span class="label">អ្នកទទួលប្រាក់ (Received By):</span> <span class="value-multiline">${escapeHtml(receiver)}</span></div>
                         <div class="total-box">ទឹកប្រាក់សរុប (Total Amount): $${parseFloat(amount).toFixed(2)}</div>
                         <div class="footer">
                             <div><br><br>..................................................<br>ហត្ថលេខាអ្នកបង់ប្រាក់<br>Payer's Signature</div>
