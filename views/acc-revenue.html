@@ -21,6 +21,8 @@
             border-radius: 12px;
             box-shadow: 0 4px 15px rgba(0,0,0,0.05);
         }
+        
+        /* តម្រឹមទំហំប៊ូតុងរុករកខាងលើឱ្យប៉ុនគ្នា និងស្មើជួរគ្នាតាំងអស់ */
         .top-nav-buttons {
             display: flex;
             flex-wrap: wrap;
@@ -28,27 +30,35 @@
             align-items: center;
             margin-bottom: 20px;
         }
-        .back-btn {
+        .back-btn, .btn-nav-table, .btn-nav-form {
             display: inline-flex;
             align-items: center;
+            justify-content: center;
             gap: 8px;
-            text-decoration: none;
-            background: #2a5298;
-            color: white;
-            padding: 8px 16px;
+            height: 42px;
+            padding: 0 18px;
             border-radius: 6px;
             font-size: 14px;
-            transition: background 0.3s;
+            font-weight: 600;
+            font-family: 'Kantumruy Pro', sans-serif;
+            text-decoration: none;
+            box-sizing: border-box;
             border: none;
             cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.3s;
+        }
+        .back-btn {
+            background: #2a5298;
+            color: white;
         }
         .back-btn:hover {
             background: #1e3c72;
             color: white;
         }
-        .btn-nav-table { background: #8b5cf6; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-size: 14px; font-family: 'Kantumruy Pro', sans-serif; font-weight: 500; cursor: pointer; transition: background 0.3s; }
+        .btn-nav-table { background: #8b5cf6; color: white; }
         .btn-nav-table:hover { background: #7c3aed; }
-        .btn-nav-form { background: #059669; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-size: 14px; font-family: 'Kantumruy Pro', sans-serif; font-weight: 500; cursor: pointer; transition: background 0.3s; }
+        .btn-nav-form { background: #059669; color: white; }
         .btn-nav-form:hover { background: #047857; }
 
         h1 {
@@ -186,7 +196,7 @@
             display: inline-block;
         }
 
-        /* រៀបចំប៊ូតុង Print និង Edit ឱ្យស្អាត និងរៀបរយ */
+        /* រៀបចំប៊ូតុង Print និង Edit ក្នុងតារាង */
         .action-group {
             display: inline-flex;
             align-items: center;
@@ -248,7 +258,7 @@
 </head>
 <body>
     <div class="container">
-        <!-- ប៊ូតុងរុករក និងប្តូរទិដ្ឋភាព -->
+        <!-- ប៊ូតុងរុករក និងប្តូរទិដ្ឋភាព (ទំហំ និងកម្ពស់ប៉ុនគ្នាទាំងស្រុង) -->
         <div class="top-nav-buttons no-print">
             <a href="/" class="back-btn">← ត្រឡប់ទៅ Dashboard វិញ (Back to Dashboard)</a>
             <button type="button" id="btnShowTable" class="btn-nav-table" onclick="switchSection('table')">
@@ -359,16 +369,15 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <script>
-        // រក្សាទុកបញ្ជីទិន្នន័យដែលទាញបាន ដើម្បីចៀសវាងបញ្ហាចុះបន្ទាត់ / quotes ក្នុង inline onclick
         let revenuesCache = [];
 
         function escapeHtml(str) {
             return String(str ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
+                .replace(/&/g, '&')
+                .replace(/</g, '<')
+                .replace(/>/g, '>')
+                .replace(/"/g, '"')
+                .replace(/'/g, ''');
         }
 
         function formatMultilineHtml(str) {
