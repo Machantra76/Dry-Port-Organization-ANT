@@ -28,10 +28,6 @@
             font-family: 'Kantumruy Pro', sans-serif;
             background-color: #f4f6f9;
             color: #333;
-            transition: background-color 0.6s ease, color 0.5s ease;
-        }
-        body.weather-storm-mood {
-            background-color: #1e293b;
         }
         .main-container {
             max-width: 1400px;
@@ -41,12 +37,6 @@
             border-radius: 12px;
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
             position: relative;
-            z-index: 2;
-            transition: background-color 0.6s ease, box-shadow 0.6s ease, border-color 0.6s ease;
-        }
-        body.weather-storm-mood .main-container {
-            background: rgba(241, 245, 249, 0.93);
-            box-shadow: 0 12px 36px rgba(2, 6, 23, 0.45);
         }
         .top-nav-buttons {
             display: flex;
@@ -184,102 +174,89 @@
             background: rgba(255, 255, 255, 0.28);
         }
 
-        /* 🌧️ មេឃស្រទុំរាងងឹត + តំណក់ទឹកភ្លៀង + ផ្នែកបន្ទោល (Dark Overcast Sky, Raindrops & Reflection) */
-        .rain-overlay-container {
-            position: fixed;
+        /* 🌧️ តំបន់តារាងដែលមានមេឃស្រទុំរាងងឹត + តំណក់ទឹកភ្លៀង + ផ្នែកបន្ទោល តែក្នុងតារាងប៉ុណ្ណោះ */
+        .tracking-table-wrapper {
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .table-rain-overlay {
+            position: absolute;
             inset: 0;
-            width: 100vw;
-            height: 100vh;
+            width: 100%;
+            height: 100%;
             pointer-events: none;
-            z-index: 9999;
+            z-index: 8;
             overflow: hidden;
             opacity: 0;
             visibility: hidden;
-            transition: opacity 0.65s ease, visibility 0.65s ease;
+            transition: opacity 0.55s ease, visibility 0.55s ease;
         }
-        .rain-overlay-container.active {
+        .table-rain-overlay.active {
             opacity: 1;
             visibility: visible;
         }
-
-        /* ផ្ទៃមេឃស្រទុំរាងងឹតពីលើចុះក្រោម និងគែមងឹតស្រទន់ */
-        .overcast-sky-layer {
+        .table-overcast-sky {
             position: absolute;
             inset: 0;
             background:
-                radial-gradient(circle at 50% 12%, rgba(15, 23, 42, 0.26) 0%, rgba(15, 23, 42, 0.56) 68%, rgba(2, 6, 23, 0.72) 100%),
-                linear-gradient(180deg, rgba(15, 23, 42, 0.52) 0%, rgba(30, 41, 59, 0.22) 48%, rgba(15, 23, 42, 0.42) 100%);
-            animation: overcastCloudDrift 9s ease-in-out infinite alternate;
+                radial-gradient(circle at 50% 10%, rgba(15, 23, 42, 0.16) 0%, rgba(15, 23, 42, 0.42) 72%, rgba(2, 6, 23, 0.56) 100%),
+                linear-gradient(180deg, rgba(15, 23, 42, 0.34) 0%, rgba(30, 41, 59, 0.14) 55%, rgba(15, 23, 42, 0.32) 100%);
+            animation: tableOvercastPulse 7s ease-in-out infinite alternate;
         }
-
-        @keyframes overcastCloudDrift {
-            0% {
-                filter: brightness(0.95) contrast(1.03);
-            }
-            100% {
-                filter: brightness(1.04) contrast(1.07);
-            }
+        @keyframes tableOvercastPulse {
+            0% { opacity: 0.86; }
+            100% { opacity: 1; }
         }
-
-        /* ផ្នែកបន្ទោលនៅផ្នែកខាងក្រោម (Ground & Water Reflection Band + Ripple/Splash Reflection) */
-        .bottom-reflection-layer {
+        .table-bottom-reflection {
             position: absolute;
             left: 0;
             right: 0;
             bottom: 0;
-            height: 24vh;
-            min-height: 115px;
-            background:
-                linear-gradient(180deg, rgba(15, 23, 42, 0) 0%, rgba(15, 23, 42, 0.28) 42%, rgba(2, 6, 23, 0.62) 100%);
+            height: 34%;
+            min-height: 54px;
+            background: linear-gradient(180deg, rgba(15, 23, 42, 0) 0%, rgba(15, 23, 42, 0.22) 55%, rgba(2, 6, 23, 0.46) 100%);
             border-top: 1px solid rgba(148, 163, 184, 0.22);
             overflow: hidden;
         }
-        .bottom-reflection-shimmer {
+        .table-reflection-shimmer {
             position: absolute;
-            left: -10%;
-            right: -10%;
+            left: -8%;
+            right: -8%;
             bottom: 0;
-            height: 68%;
+            height: 75%;
             background:
                 repeating-linear-gradient(
                     90deg,
                     rgba(125, 211, 252, 0.04) 0px,
-                    rgba(186, 230, 253, 0.14) 24px,
-                    rgba(15, 23, 42, 0.12) 48px
+                    rgba(186, 230, 253, 0.16) 22px,
+                    rgba(15, 23, 42, 0.1) 44px
                 ),
-                linear-gradient(180deg, rgba(56, 189, 248, 0.08) 0%, rgba(14, 165, 233, 0.22) 100%);
+                linear-gradient(180deg, rgba(56, 189, 248, 0.06) 0%, rgba(14, 165, 233, 0.2) 100%);
             transform: scaleY(-1);
             opacity: 0.72;
-            filter: blur(1.2px);
-            animation: reflectionRippleWave 4.5s ease-in-out infinite alternate;
+            filter: blur(1px);
+            animation: tableReflectionWave 4s ease-in-out infinite alternate;
         }
-        @keyframes reflectionRippleWave {
-            0% {
-                transform: scaleY(-1) translateX(-12px);
-                opacity: 0.58;
-            }
-            100% {
-                transform: scaleY(-1) translateX(12px);
-                opacity: 0.82;
-            }
+        @keyframes tableReflectionWave {
+            0% { transform: scaleY(-1) translateX(-10px); opacity: 0.55; }
+            100% { transform: scaleY(-1) translateX(10px); opacity: 0.8; }
         }
-
-        /* តំណក់ទឹកភ្លៀងធ្លាក់ចុះមក */
-        .rain-drop {
+        .table-rain-drop {
             position: absolute;
-            top: -40px;
+            top: -28px;
             width: 2px;
-            height: 24px;
+            height: 18px;
             border-radius: 999px;
-            background: linear-gradient(to bottom, rgba(224, 242, 254, 0) 0%, rgba(125, 211, 252, 0.72) 55%, rgba(224, 242, 254, 0.95) 100%);
-            box-shadow: 0 0 4px rgba(125, 211, 252, 0.25);
-            animation-name: rainFallDown;
+            background: linear-gradient(to bottom, rgba(224, 242, 254, 0) 0%, rgba(125, 211, 252, 0.75) 55%, rgba(224, 242, 254, 0.96) 100%);
+            box-shadow: 0 0 3px rgba(125, 211, 252, 0.25);
+            animation-name: tableRainFall;
             animation-timing-function: linear;
             animation-iteration-count: infinite;
         }
-        @keyframes rainFallDown {
+        @keyframes tableRainFall {
             0% {
-                transform: translate3d(0, -40px, 0) rotate(9deg);
+                transform: translate3d(0, -28px, 0) rotate(9deg);
                 opacity: 0;
             }
             12% {
@@ -289,39 +266,28 @@
                 opacity: 0.85;
             }
             100% {
-                transform: translate3d(-32px, 106vh, 0) rotate(9deg);
+                transform: translate3d(-18px, 420px, 0) rotate(9deg);
                 opacity: 0;
             }
         }
-
-        /* រង្វង់បន្ទោលទឹកភ្លៀងធ្លាក់ប៉ះផ្ទៃខាងក្រោម */
-        .rain-splash-ring {
+        .table-rain-splash {
             position: absolute;
-            bottom: 4.5vh;
-            width: 22px;
-            height: 6px;
+            bottom: 8px;
+            width: 18px;
+            height: 5px;
             border-radius: 50%;
-            border: 1.5px solid rgba(186, 230, 253, 0.65);
-            background: rgba(125, 211, 252, 0.12);
+            border: 1.3px solid rgba(186, 230, 253, 0.72);
+            background: rgba(125, 211, 252, 0.14);
             transform: translateX(-50%) scale(0.25);
             opacity: 0;
-            animation-name: rainSplashReflection;
+            animation-name: tableSplashRing;
             animation-timing-function: ease-out;
             animation-iteration-count: infinite;
         }
-        @keyframes rainSplashReflection {
-            0% {
-                transform: translateX(-50%) scale(0.2);
-                opacity: 0.85;
-            }
-            70% {
-                transform: translateX(-50%) scale(1.25);
-                opacity: 0.35;
-            }
-            100% {
-                transform: translateX(-50%) scale(1.65);
-                opacity: 0;
-            }
+        @keyframes tableSplashRing {
+            0% { transform: translateX(-50%) scale(0.2); opacity: 0.88; }
+            70% { transform: translateX(-50%) scale(1.2); opacity: 0.35; }
+            100% { transform: translateX(-50%) scale(1.55); opacity: 0; }
         }
 
         .world-clock-panel {
@@ -620,7 +586,7 @@
             margin-right: 4px;
         }
         @media print {
-            .no-print, .rain-overlay-container { display: none !important; }
+            .no-print, .table-rain-overlay { display: none !important; }
             body { background: white !important; }
             .main-container { box-shadow: none; padding: 0; background: #ffffff !important; }
             .span-row-sea-fill::before,
@@ -633,16 +599,6 @@
     </style>
 </head>
 <body>
-
-<!-- 🌧️ ស្រទាប់មេឃស្រទុំរាងងឹត + តំណក់ទឹកភ្លៀង + ផ្នែកបន្ទោល -->
-<div id="rainOverlayContainer" class="rain-overlay-container no-print" aria-hidden="true">
-    <div class="overcast-sky-layer"></div>
-    <div id="rainDropsLayer"></div>
-    <div class="bottom-reflection-layer">
-        <div class="bottom-reflection-shimmer"></div>
-        <div id="rainSplashesLayer"></div>
-    </div>
-</div>
 
 <div class="main-container">
     <!-- ប៊ូតុងត្រឡប់ក្រោយ និងប៊ូតុងប្តូរទិដ្ឋភាព -->
@@ -875,8 +831,18 @@
         </div>
 
         <!-- តារាងបង្ហាញទិន្នន័យ -->
-        <div class="table-responsive">
-            <table id="cargoGateTable" class="table table-bordered table-hover">
+        <div class="table-responsive tracking-table-wrapper" id="trackingTableWrapper">
+            <!-- 🌧️ មេឃស្រទុំ + តំណក់ទឹកភ្លៀង + ផ្នែកបន្ទោល តែក្នុងតំបន់តារាងប៉ុណ្ណោះ -->
+            <div id="tableRainOverlay" class="table-rain-overlay no-print" aria-hidden="true">
+                <div class="table-overcast-sky"></div>
+                <div id="tableRainDropsLayer"></div>
+                <div class="table-bottom-reflection">
+                    <div class="table-reflection-shimmer"></div>
+                    <div id="tableRainSplashesLayer"></div>
+                </div>
+            </div>
+
+            <table id="cargoGateTable" class="table table-bordered table-hover mb-0">
                 <thead>
                     <tr>
                         <th class="table-custom-header">ល.រ</th>
@@ -985,20 +951,20 @@
     let isRealWeatherRaining = false;
     let isManualRainTestOn = false;
 
-    function buildRainDrops(dropCount = 80, splashCount = 24) {
-        const dropsLayer = document.getElementById('rainDropsLayer');
-        const splashesLayer = document.getElementById('rainSplashesLayer');
+    function buildTableRainDrops(dropCount = 48, splashCount = 16) {
+        const dropsLayer = document.getElementById('tableRainDropsLayer');
+        const splashesLayer = document.getElementById('tableRainSplashesLayer');
         if (!dropsLayer || !splashesLayer) return;
 
         if (dropsLayer.childElementCount === 0) {
             const frag = document.createDocumentFragment();
             for (let i = 0; i < dropCount; i++) {
                 const drop = document.createElement('span');
-                drop.className = 'rain-drop';
-                const leftPct = (Math.random() * 106 - 3).toFixed(2);
-                const durationSec = (0.62 + Math.random() * 0.52).toFixed(2);
-                const delaySec = (-Math.random() * 1.6).toFixed(2);
-                const heightPx = Math.round(16 + Math.random() * 18);
+                drop.className = 'table-rain-drop';
+                const leftPct = (Math.random() * 102 - 1).toFixed(2);
+                const durationSec = (0.58 + Math.random() * 0.45).toFixed(2);
+                const delaySec = (-Math.random() * 1.3).toFixed(2);
+                const heightPx = Math.round(13 + Math.random() * 12);
 
                 drop.style.left = `${leftPct}%`;
                 drop.style.height = `${heightPx}px`;
@@ -1013,14 +979,14 @@
             const splashFrag = document.createDocumentFragment();
             for (let j = 0; j < splashCount; j++) {
                 const ring = document.createElement('span');
-                ring.className = 'rain-splash-ring';
-                const leftPct = (Math.random() * 96 + 2).toFixed(2);
-                const bottomVh = (1.5 + Math.random() * 8.5).toFixed(2);
-                const durationSec = (0.7 + Math.random() * 0.65).toFixed(2);
-                const delaySec = (-Math.random() * 1.4).toFixed(2);
+                ring.className = 'table-rain-splash';
+                const leftPct = (Math.random() * 94 + 3).toFixed(2);
+                const bottomPx = Math.round(4 + Math.random() * 22);
+                const durationSec = (0.65 + Math.random() * 0.55).toFixed(2);
+                const delaySec = (-Math.random() * 1.2).toFixed(2);
 
                 ring.style.left = `${leftPct}%`;
-                ring.style.bottom = `${bottomVh}vh`;
+                ring.style.bottom = `${bottomPx}px`;
                 ring.style.animationDuration = `${durationSec}s`;
                 ring.style.animationDelay = `${delaySec}s`;
                 splashFrag.appendChild(ring);
@@ -1030,19 +996,17 @@
     }
 
     function syncRainOverlayState() {
-        const container = document.getElementById('rainOverlayContainer');
+        const overlay = document.getElementById('tableRainOverlay');
         const pill = document.getElementById('weatherLivePill');
         const testBtn = document.getElementById('btnToggleRainTest');
         const active = isRealWeatherRaining || isManualRainTestOn;
 
         if (active) {
-            buildRainDrops(80, 24);
-            document.body.classList.add('weather-storm-mood');
-            if (container) container.classList.add('active');
+            buildTableRainDrops(48, 16);
+            if (overlay) overlay.classList.add('active');
             if (pill) pill.classList.add('is-raining');
         } else {
-            document.body.classList.remove('weather-storm-mood');
-            if (container) container.classList.remove('active');
+            if (overlay) overlay.classList.remove('active');
             if (pill) pill.classList.remove('is-raining');
         }
 
