@@ -123,6 +123,69 @@
             color: #1e3a8a;
             margin-bottom: 20px;
         }
+
+        /* 🌟 របារម៉ោងសាកល Digital នៅខាងស្តាំជួរតារាងតាមដានការចូល/ចេញទំនិញ */
+        .tracking-header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+        .world-clock-panel {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+            color: #f8fafc;
+            padding: 8px 12px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(30, 58, 138, 0.18);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+        }
+        .world-clock-badge-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #93c5fd;
+            padding-right: 6px;
+            border-right: 1px solid rgba(148, 163, 184, 0.3);
+        }
+        .world-zone-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 7px;
+            padding: 4px 8px;
+            font-size: 0.76rem;
+            line-height: 1.2;
+        }
+        .world-zone-pill.primary-zone {
+            background: rgba(16, 185, 129, 0.2);
+            border-color: rgba(52, 211, 153, 0.55);
+        }
+        .world-zone-name {
+            color: #cbd5e1;
+            font-weight: 500;
+        }
+        .world-zone-time {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            font-weight: 700;
+            font-size: 0.82rem;
+            color: #ffffff;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.3px;
+        }
+        .world-zone-pill.primary-zone .world-zone-time {
+            color: #6ee7b7;
+        }
+
         .form-label {
             font-weight: 500;
             font-size: 0.9rem;
@@ -520,7 +583,36 @@
 
     <!-- ផ្នែកទី ២: តារាងបង្ហាញទិន្នន័យ និងរបាយការណ៍ -->
     <div id="trackingSection" class="section-card" style="display: none;">
-        <div class="section-card-title mb-3">តារាងតាមដានការចូល/ចេញទំនិញ</div>
+        <div class="tracking-header-bar">
+            <div class="section-card-title mb-0">តារាងតាមដានការចូល/ចេញទំនិញ</div>
+
+            <!-- ម៉ោងសាកល Digital នៅខាងស្តាំ -->
+            <div class="world-clock-panel no-print" id="worldClockDigitalPanel" aria-label="ម៉ោងសាកល Digital">
+                <span class="world-clock-badge-title">
+                    <i class="fa-solid fa-earth-asia"></i> ម៉ោងសាកល
+                </span>
+                <span class="world-zone-pill primary-zone" title="ភ្នំពេញ (Asia/Phnom_Penh, UTC+7)">
+                    <span class="world-zone-name">PNH</span>
+                    <span class="world-zone-time" id="clock_pnh">--:--:--</span>
+                </span>
+                <span class="world-zone-pill" title="សៀងហៃ / សិង្ហបុរី (Asia/Shanghai, UTC+8)">
+                    <span class="world-zone-name">CN/SG</span>
+                    <span class="world-zone-time" id="clock_cn">--:--:--</span>
+                </span>
+                <span class="world-zone-pill" title="សេអូល / តូក្យូ (Asia/Seoul, UTC+9)">
+                    <span class="world-zone-name">KR/JP</span>
+                    <span class="world-zone-time" id="clock_kr">--:--:--</span>
+                </span>
+                <span class="world-zone-pill" title="UTC / ឡុងដ៍ (Europe/London, UTC+0)">
+                    <span class="world-zone-name">UTC</span>
+                    <span class="world-zone-time" id="clock_utc">--:--:--</span>
+                </span>
+                <span class="world-zone-pill" title="ញូវយ៉ក (America/New_York, UTC-5)">
+                    <span class="world-zone-name">EST</span>
+                    <span class="world-zone-time" id="clock_est">--:--:--</span>
+                </span>
+            </div>
+        </div>
 
         <!-- ផ្នែកតម្រងស្វែងរក (Filter & Search Bar) -->
         <div class="filter-action-bar no-print">
@@ -673,6 +765,29 @@
 
     let allCargoData = [];
 
+    function updateWorldDigitalClocks() {
+        const now = new Date();
+        const zones = [
+            { id: 'clock_pnh', timeZone: 'Asia/Phnom_Penh' },
+            { id: 'clock_cn', timeZone: 'Asia/Shanghai' },
+            { id: 'clock_kr', timeZone: 'Asia/Seoul' },
+            { id: 'clock_utc', timeZone: 'UTC' },
+            { id: 'clock_est', timeZone: 'America/New_York' }
+        ];
+
+        zones.forEach(z => {
+            const el = document.getElementById(z.id);
+            if (!el) return;
+            el.textContent = new Intl.DateTimeFormat('en-GB', {
+                timeZone: z.timeZone,
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            }).format(now);
+        });
+    }
+
     function checkUserRole() {
         try {
             const userStr = sessionStorage.getItem('ant_logged_user_info') || localStorage.getItem('ant_logged_user_info');
@@ -691,6 +806,8 @@
     document.addEventListener('DOMContentLoaded', () => {
         setLocalDateTime();
         checkUserRole();
+        updateWorldDigitalClocks();
+        setInterval(updateWorldDigitalClocks, 1000);
         loadCargoGates();
     });
 
@@ -709,7 +826,11 @@
             if (trackingSection) trackingSection.style.display = 'block';
             if (btnShowTracking) btnShowTracking.style.display = 'none';
             if (btnShowForm) btnShowForm.style.display = 'inline-flex';
+            updateWorldDigitalClocks();
             loadCargoGates();
+            requestAnimationFrame(() => {
+                alignSeaLanesAcrossColumns();
+            });
         } else {
             if (trackingSection) trackingSection.style.display = 'none';
             if (formSection) formSection.style.display = 'block';
