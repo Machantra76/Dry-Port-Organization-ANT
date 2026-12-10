@@ -502,6 +502,12 @@
                             <option value="Vietnam - Ho Chi Minh (Cat Lai)">Ho Chi Minh - Cat Lai (ហូជីមិញ)</option>
                             <option value="Vietnam - Hai Phong">Hai Phong Port (ហាយហ្វុង)</option>
                         </optgroup>
+                        <optgroup label="🇮🇩 Indonesia Ports (ឥណ្ឌូនេស៊ី)">
+                            <option value="Indonesia - Jakarta (Tanjung Priok)">Jakarta - Tanjung Priok (ហ្សាការតា)</option>
+                            <option value="Indonesia - Surabaya (Tanjung Perak)">Surabaya - Tanjung Perak (ស៊ូរ៉ាបាយ៉ា)</option>
+                            <option value="Indonesia - Semarang (Tanjung Emas)">Semarang - Tanjung Emas (សេម៉ារ៉ាង)</option>
+                            <option value="Indonesia - Medan (Belawan)">Medan - Belawan (មេដាន)</option>
+                        </optgroup>
                         <optgroup label="🇪🇺 Europe Ports (អឺរ៉ុប)">
                             <option value="Europe - Rotterdam (Netherlands)">Rotterdam Port (ហូឡង់)</option>
                             <option value="Europe - Hamburg (Germany)">Hamburg Port (អាល្លឺម៉ង់)</option>
@@ -595,7 +601,7 @@
                     <span class="world-zone-name">PNH</span>
                     <span class="world-zone-time" id="clock_pnh">--:--:--</span>
                 </span>
-                <span class="world-zone-pill" title="សៀងហៃ / សិង្ហបុរី (Asia/Shanghai, UTC+8)">
+                <span class="world-zone-pill" title="សៀងហៃ / សិង្ហបុរី / ហ្សាការតា (Asia/Jakarta, UTC+7 / Asia/Shanghai, UTC+8)">
                     <span class="world-zone-name">CN/SG</span>
                     <span class="world-zone-time" id="clock_cn">--:--:--</span>
                 </span>
@@ -1036,6 +1042,7 @@
             else if (gateType.includes('Korea')) totalTransitDays = 12;
             else if (gateType.includes('Thailand')) totalTransitDays = 2;
             else if (gateType.includes('Vietnam')) totalTransitDays = 3;
+            else if (gateType.includes('Indonesia')) totalTransitDays = 7;
             else if (gateType.includes('Europe')) totalTransitDays = 28;
         }
 
@@ -1171,14 +1178,11 @@
                 else if (gateType.includes('Korea')) badgeClass = 'bg-dark';
                 else if (gateType.includes('Thailand')) badgeClass = 'bg-warning text-dark';
                 else if (gateType.includes('Vietnam')) badgeClass = 'bg-info text-dark';
+                else if (gateType.includes('Indonesia')) badgeClass = 'bg-danger';
                 else if (podText.includes('ភ្នំពេញ') || podText.includes('បាវិត')) badgeClass = 'bg-success';
                 
                 let currentStatus = item.status || '';
                 
-                // 🌟 លក្ខខណ្ឌ 100%: 
-                // - បើជា "ពី VN មក បាវិត" ដល់ 100% គឺ "បានមកដល់បាវិត"
-                // - បើជា "កំពង់សោម-ភ្នំពេញ" ឬ "បាវិត-ភ្នំពេញ" ដល់ 100% គឺ "បានមកដល់ភ្នំពេញ"
-                // - បើជាផ្លូវទឹក ដល់ 100% គឺ "បានមកដល់ផែ"
                 if (progressInfo.percent === 100 && !currentStatus.includes('CY') && currentStatus !== 'Delivered') {
                     if (podText === 'ពី VN មក បាវិត') {
                         currentStatus = 'បានមកដល់បាវិត';
