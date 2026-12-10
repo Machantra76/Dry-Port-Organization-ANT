@@ -125,7 +125,7 @@
             margin-bottom: 20px;
         }
 
-        /* 🌟 របារម៉ោងសាកល Digital និងអាកាសធាតុនៅខាងស្តាំជួរតារាងតាមដានការចូល/ចេញទំនិញ */
+        /* 🌟 របារម៉ោងសាកល Digital នៅខាងស្តាំជួរតារាងតាមដានការចូល/ចេញទំនិញ */
         .tracking-header-bar {
             display: flex;
             justify-content: space-between;
@@ -139,39 +139,6 @@
             align-items: center;
             flex-wrap: wrap;
             gap: 10px;
-        }
-        .weather-live-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            background: linear-gradient(135deg, #0369a1 0%, #0284c7 100%);
-            color: #ffffff;
-            padding: 7px 12px;
-            border-radius: 10px;
-            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.2);
-            border: 1px solid rgba(186, 230, 253, 0.4);
-            font-size: 0.78rem;
-            font-weight: 600;
-            transition: all 0.4s ease;
-        }
-        .weather-live-pill.is-raining {
-            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-            border-color: rgba(125, 211, 252, 0.6);
-            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.45);
-        }
-        .btn-test-rain {
-            background: rgba(255, 255, 255, 0.16);
-            color: #ffffff;
-            border: 1px solid rgba(255, 255, 255, 0.35);
-            border-radius: 6px;
-            padding: 2px 8px;
-            font-size: 0.72rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background 0.2s;
-        }
-        .btn-test-rain:hover {
-            background: rgba(255, 255, 255, 0.28);
         }
 
         /* 🌧️ តំបន់តារាងដែលមានមេឃស្រទុំរាងងឹត + តំណក់ទឹកភ្លៀង + ផ្នែកបន្ទោល & ភ្នែកបន្ទោល តែក្នុងតារាងប៉ុណ្ណោះ */
@@ -763,7 +730,6 @@
             <div class="section-card-title mb-0">តារាងតាមដានការចូល/ចេញទំនិញ</div>
 
             <div class="tracking-right-widgets no-print">
-               
                 <!-- ម៉ោងសាកល Digital នៅខាងស្តាំ -->
                 <div class="world-clock-panel" id="worldClockDigitalPanel" aria-label="ម៉ោងសាកល Digital">
                     <span class="world-clock-badge-title">
@@ -952,9 +918,14 @@
         });
     }
 
+    // 🌊 កואរដីណេតំបន់មាត់សមុទ្រ ក្រុងព្រះសីហនុ (Sihanoukville)
+    const SIHANOUKVILLE_COORDS = {
+        lat: 10.6093,
+        lon: 103.5296
+    };
+
     let allCargoData = [];
-    let isRealWeatherRaining = false;
-    let isManualRainTestOn = false;
+    let isSihanoukvilleRaining = false;
 
     function buildTableRainDrops(dropCount = 56, splashCount = 28) {
         const wrapper = document.getElementById('trackingTableWrapper');
@@ -1011,29 +982,12 @@
 
     function syncRainOverlayState() {
         const overlay = document.getElementById('tableRainOverlay');
-        const pill = document.getElementById('weatherLivePill');
-        const testBtn = document.getElementById('btnToggleRainTest');
-        const active = isRealWeatherRaining || isManualRainTestOn;
-
-        if (active) {
+        if (isSihanoukvilleRaining) {
             buildTableRainDrops(56, 28);
             if (overlay) overlay.classList.add('active');
-            if (pill) pill.classList.add('is-raining');
         } else {
             if (overlay) overlay.classList.remove('active');
-            if (pill) pill.classList.remove('is-raining');
         }
-
-        if (testBtn) {
-            testBtn.innerHTML = isManualRainTestOn
-                ? '<i class="fa-solid fa-stop me-1"></i> បិទសាកល្បង'
-                : '<i class="fa-solid fa-cloud-rain me-1"></i> សាកល្បងភ្លៀង';
-        }
-    }
-
-    function toggleManualRainTest() {
-        isManualRainTestOn = !isManualRainTestOn;
-        syncRainOverlayState();
     }
 
     function isRainWeatherCode(code, precipitationMm) {
@@ -1042,70 +996,28 @@
         return (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || (c >= 95 && c <= 99);
     }
 
-    function describeWeatherKhmer(code, isRaining) {
-        const c = Number(code);
-        if (c >= 95) return 'មានផ្គររន្ទះ & ភ្លៀង';
-        if (isRaining || (c >= 51 && c <= 67) || (c >= 80 && c <= 82)) return 'មេឃកំពុងភ្លៀង';
-        if (c === 0) return 'មេឃស្រឡះ';
-        if (c >= 1 && c <= 3) return 'មានពពកខ្លះ';
-        if (c === 45 || c === 48) return 'មានអ័ព្ទ';
-        return 'អាកាសធាតុធម្មតា';
-    }
-
-    async function fetchLiveWeatherAndRain(lat = 11.5564, lon = 104.9282, placeLabel = 'ភ្នំពេញ') {
-        const textEl = document.getElementById('weatherLiveText');
-        const iconEl = document.getElementById('weatherLiveIcon');
-
+    async function fetchSihanoukvilleWeatherAndRain() {
         try {
-            const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}¤t=temperature_2m,precipitation,rain,weather_code&timezone=Asia%2FPhnom_Penh`;
+            const url = `https://api.open-meteo.com/v1/forecast?latitude=${SIHANOUKVILLE_COORDS.lat}&longitude=${SIHANOUKVILLE_COORDS.lon}¤t=temperature_2m,precipitation,rain,weather_code&timezone=Asia%2FPhnom_Penh`;
             const res = await fetch(url);
             const json = await res.json();
             const cur = json && json.current ? json.current : null;
 
             if (!cur) return;
 
-            const temp = Math.round(Number(cur.temperature_2m ?? 0));
             const precip = Number(cur.precipitation ?? cur.rain ?? 0);
             const wCode = Number(cur.weather_code ?? 0);
 
-            isRealWeatherRaining = isRainWeatherCode(wCode, precip);
-            const desc = describeWeatherKhmer(wCode, isRealWeatherRaining);
-
-            if (textEl) {
-                textEl.textContent = `${placeLabel}: ${temp}°C • ${desc}`;
-            }
-            if (iconEl) {
-                iconEl.className = isRealWeatherRaining
-                    ? 'fa-solid fa-cloud-showers-heavy text-info'
-                    : 'fa-solid fa-cloud-sun text-warning';
-            }
-
+            isSihanoukvilleRaining = isRainWeatherCode(wCode, precip);
             syncRainOverlayState();
         } catch (err) {
-            console.error('Weather check error:', err);
-            if (textEl) textEl.textContent = 'ភ្នំពេញ • អាកាសធាតុ';
+            console.error('Sihanoukville weather check error:', err);
         }
     }
 
     function initWeatherMonitor() {
-        if ('geolocation' in navigator) {
-            navigator.geolocation.getCurrentPosition(
-                (pos) => {
-                    const lat = pos.coords.latitude.toFixed(4);
-                    const lon = pos.coords.longitude.toFixed(4);
-                    fetchLiveWeatherAndRain(lat, lon, 'ទីតាំងបច្ចុប្បន្ន');
-                    setInterval(() => fetchLiveWeatherAndRain(lat, lon, 'ទីតាំងបច្ចុប្បន្ន'), 10 * 60 * 1000);
-                },
-                () => {
-                    fetchLiveWeatherAndRain(11.5564, 104.9282, 'ភ្នំពេញ');
-                    setInterval(() => fetchLiveWeatherAndRain(11.5564, 104.9282, 'ភ្នំពេញ'), 10 * 60 * 1000);
-                },
-                { timeout: 6000, maximumAge: 300000 }
-            );
-        } else {
-            fetchLiveWeatherAndRain(11.5564, 104.9282, 'ភ្នំពេញ');
-            setInterval(() => fetchLiveWeatherAndRain(11.5564, 104.9282, 'ភ្នំពេញ'), 10 * 60 * 1000);
-        }
+        fetchSihanoukvilleWeatherAndRain();
+        setInterval(fetchSihanoukvilleWeatherAndRain, 10 * 60 * 1000);
     }
 
     function updateWorldDigitalClocks() {
@@ -1157,7 +1069,7 @@
 
     window.addEventListener('resize', () => {
         alignSeaLanesAcrossColumns();
-        if (isRealWeatherRaining || isManualRainTestOn) {
+        if (isSihanoukvilleRaining) {
             buildTableRainDrops(56, 28);
         }
     });
@@ -1177,7 +1089,7 @@
             loadCargoGates();
             requestAnimationFrame(() => {
                 alignSeaLanesAcrossColumns();
-                if (isRealWeatherRaining || isManualRainTestOn) {
+                if (isSihanoukvilleRaining) {
                     buildTableRainDrops(56, 28);
                 }
             });
@@ -1685,7 +1597,7 @@
 
             requestAnimationFrame(() => {
                 alignSeaLanesAcrossColumns();
-                if (isRealWeatherRaining || isManualRainTestOn) {
+                if (isSihanoukvilleRaining) {
                     buildTableRainDrops(56, 28);
                 }
             });
