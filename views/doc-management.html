@@ -295,6 +295,46 @@
             font-size: 0.76rem;
         }
 
+        /* Pagination Styles */
+        .pagination-wrapper {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 1px solid #e2e8f0;
+        }
+        .pagination-info {
+            font-size: 0.86rem;
+            color: #475569;
+            font-weight: 500;
+        }
+        .pagination .page-link {
+            color: #1e3a8a;
+            border-color: #cbd5e1;
+            font-family: 'Kantumruy Pro', sans-serif;
+            font-size: 0.85rem;
+            padding: 6px 12px;
+            cursor: pointer;
+        }
+        .pagination .page-link:hover {
+            background-color: #eff6ff;
+            color: #1d4ed8;
+        }
+        .pagination .page-item.active .page-link {
+            background-color: #1e3a8a;
+            border-color: #1e3a8a;
+            color: #ffffff;
+            font-weight: 600;
+        }
+        .pagination .page-item.disabled .page-link {
+            color: #94a3b8;
+            background-color: #f8fafc;
+            cursor: not-allowed;
+        }
+
         .filter-action-bar {
             background-color: #f8fafc;
             padding: 20px;
@@ -380,6 +420,11 @@
             .top-nav-buttons > button {
                 width: 100%;
                 justify-content: center;
+            }
+            .pagination-wrapper {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
             }
         }
         
@@ -702,6 +747,14 @@
                 </tbody>
             </table>
         </div>
+
+        <!-- Pagination Controls (1-10 rows per page) -->
+        <div id="paginationControls" class="pagination-wrapper no-print" style="display: none;">
+            <div id="paginationInfo" class="pagination-info"></div>
+            <nav aria-label="Customs documents pagination">
+                <ul id="paginationList" class="pagination mb-0"></ul>
+            </nav>
+        </div>
     </div>
 </div>
 
@@ -709,6 +762,10 @@
 
 <script>
     let documentDataList = [];
+    let filteredDocumentList = [];
+    let currentPage = 1;
+    const rowsPerPage = 10;
+
     let statusChartInstance = null;
     let typeChartInstance = null;
     let gateChartInstance = null;
@@ -755,11 +812,15 @@
         try {
             const response = await fetch('/api/customs-documents');
             documentDataList = await response.json();
-            renderTable(documentDataList);
+            filteredDocumentList = Array.isArray(documentDataList) ? [...documentDataList] : [];
+            currentPage = 1;
+            renderTable(filteredDocumentList, currentPage);
             filterDashboardCharts();
         } catch (err) {
             console.error('Error loading customs documents:', err);
+            filteredDocumentList = [];
             document.getElementById('documentTableBody').innerHTML = `<tr><td colspan="10" class="text-center text-danger py-4">មានបញ្ហាក្នុងការទាញយកទិន្នន័យពី Server</td></tr>`;
+            document.getElementById('paginationControls').style.display = 'none';
             updateDashboardCharts([]);
         }
     }
@@ -979,16 +1040,87 @@
         });
     }
 
-    function renderTable(data) {
+    function changePage(page) {
+        const totalPages = Math.ceil(filteredDocumentList.length / rowsPerPage);
+        if (totalPages <= 0) return;
+        if (page < 1) page = 1;
+        if (page > totalPages) page = totalPages;
+        currentPage = page;
+        renderTable(filteredDocumentList, currentPage);
+    }
+
+    function renderPagination(totalItems, page) {
+        const paginationControls = document.getElementById('paginationControls');
+        const paginationInfo = document.getElementById('paginationInfo');
+        const paginationList = document.getElementById('paginationList');
+
+        if (!Array.isArray(filteredDocumentList) || totalItems === 0) {
+            paginationControls.style.display = 'none';
+            paginationList.innerHTML = '';
+            paginationInfo.innerText = '';
+            return;
+        }
+
+        const totalPages = Math.ceil(totalItems / rowsPerPage);
+        const startIdx = (page - 1) * rowsPerPage;
+        const endIdx = Math.min(startIdx + rowsPerPage, totalItems);
+
+        paginationControls.style.display = 'flex';
+        paginationInfo.innerText = `បង្ហាញទី ${startIdx + 1} ដល់ទី ${endIdx} នៃចំនួនសរុប ${totalItems} ជួរ (ទំព័រទី ${page} / ${totalPages})`;
+
+        let html = '';
+
+        // Previous Button
+        html += `
+            <li class="page-item ${page === 1 ? 'disabled' : ''}">
+                <button type="button" class="page-link" onclick="changePage(${page - 1})" ${page === 1 ? 'disabled' : ''} aria-label="Previous">
+                    <i class="fa-solid fa-chevron-left me-1"></i> Previous
+                </button>
+            </li>
+        `;
+
+        // Page Number Buttons (1, 2, 3...)
+        for (let i = 1; i <= totalPages; i++) {
+            html += `
+                <li class="page-item ${i === page ? 'active' : ''}">
+                    <button type="button" class="page-link" onclick="changePage(${i})">${i}</button>
+                </li>
+            `;
+        }
+
+        // Next Button
+        html += `
+            <li class="page-item ${page === totalPages ? 'disabled' : ''}">
+                <button type="button" class="page-link" onclick="changePage(${page + 1})" ${page === totalPages ? 'disabled' : ''} aria-label="Next">
+                    Next <i class="fa-solid fa-chevron-right ms-1"></i>
+                </button>
+            </li>
+        `;
+
+        paginationList.innerHTML = html;
+    }
+
+    function renderTable(data, page = 1) {
         const tbody = document.getElementById('documentTableBody');
         tbody.innerHTML = '';
 
         if (!Array.isArray(data) || data.length === 0) {
             tbody.innerHTML = `<tr><td colspan="10" class="text-center text-muted py-4">ពុំមានទិន្នន័យឯកសារគយទេ</td></tr>`;
+            renderPagination(0, 1);
             return;
         }
 
-        data.forEach((item, index) => {
+        const totalPages = Math.ceil(data.length / rowsPerPage);
+        if (page > totalPages) page = totalPages;
+        if (page < 1) page = 1;
+        currentPage = page;
+
+        const startIndex = (currentPage - 1) * rowsPerPage;
+        const endIndex = Math.min(startIndex + rowsPerPage, data.length);
+        const pageItems = data.slice(startIndex, endIndex);
+
+        pageItems.forEach((item, idx) => {
+            const globalIndex = startIndex + idx;
             let statusBadge = 'bg-secondary';
             if (item.status === 'Approved') statusBadge = 'bg-success';
             else if (item.status === 'Processing') statusBadge = 'bg-primary';
@@ -1010,7 +1142,7 @@
 
             const row = `
                 <tr>
-                    <td>${index + 1}</td>
+                    <td>${globalIndex + 1}</td>
                     <td class="fw-bold text-primary">${item.document_number || '-'}</td>
                     <td>${item.company_name}</td>
                     <td><span class="badge bg-secondary">${item.document_type}</span></td>
@@ -1027,6 +1159,8 @@
             `;
             tbody.innerHTML += row;
         });
+
+        renderPagination(data.length, currentPage);
     }
 
     function filterDocuments() {
@@ -1052,14 +1186,18 @@
             return matchesKeyword && matchesDate;
         });
 
-        renderTable(filtered);
+        filteredDocumentList = filtered;
+        currentPage = 1;
+        renderTable(filteredDocumentList, currentPage);
     }
 
     function resetFilter() {
         document.getElementById('searchInput').value = '';
         document.getElementById('fromDate').value = '';
         document.getElementById('toDate').value = '';
-        renderTable(documentDataList);
+        filteredDocumentList = [...documentDataList];
+        currentPage = 1;
+        renderTable(filteredDocumentList, currentPage);
     }
 
     function resetForm() {
