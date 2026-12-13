@@ -77,9 +77,14 @@
             transition: all 0.2s ease;
         }
 
-        .btn:hover {
+        .btn:hover:not(:disabled) {
             opacity: 0.9;
             transform: translateY(-1px);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
         }
 
         .btn-primary { background: var(--primary-color); color: white; }
@@ -109,6 +114,64 @@
         .table-footer {
             background-color: #f1f5f9;
             font-weight: bold;
+        }
+
+        /* Pagination Styles */
+        .pagination-wrapper {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .pagination-info {
+            font-size: 13px;
+            color: #475569;
+            font-weight: 600;
+        }
+
+        .pagination-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .page-btn {
+            font-family: 'Kantumruy Pro', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 6px 12px;
+            border: 1px solid #cbd5e1;
+            background-color: #ffffff;
+            color: var(--primary-color);
+            border-radius: 6px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s ease;
+        }
+
+        .page-btn:hover:not(:disabled) {
+            background-color: #eff6ff;
+            border-color: var(--secondary-color);
+        }
+
+        .page-btn.active {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            color: #ffffff;
+        }
+
+        .page-btn:disabled {
+            color: #94a3b8;
+            background-color: #f8fafc;
+            cursor: not-allowed;
         }
 
         .badge-tax {
@@ -165,6 +228,14 @@
             width: 95%;
             max-height: 90vh;
             overflow-y: auto;
+        }
+
+        @media (max-width: 768px) {
+            .pagination-wrapper {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+            }
         }
 
         @media print {
@@ -229,6 +300,12 @@
                     </tr>
                 </tfoot>
             </table>
+
+            <!-- Pagination Controls (1-10 rows per page) -->
+            <div id="paginationControls" class="pagination-wrapper" style="display: none;">
+                <div id="paginationInfo" class="pagination-info"></div>
+                <div id="paginationButtons" class="pagination-buttons"></div>
+            </div>
         </div>
     </div>
 
@@ -251,35 +328,99 @@
 
     <script>
         let allInvoices = [];
+        let filteredInvoices = [];
+        let currentPage = 1;
+        const rowsPerPage = 10;
 
         async function loadInvoices() {
             try {
                 const response = await fetch('/api/tax-invoices');
                 allInvoices = await response.json();
-                renderInvoiceTable(allInvoices);
+                filteredInvoices = Array.isArray(allInvoices) ? [...allInvoices] : [];
+                currentPage = 1;
+                renderInvoiceTable(filteredInvoices, currentPage);
             } catch (err) {
                 console.error("Error loading invoices:", err);
+                filteredInvoices = [];
                 document.getElementById('invoiceTableBody').innerHTML = `<tr><td colspan="9" style="text-align: center; color: red;">មិនអាចទាញយកទិន្នន័យបានទេ!</td></tr>`;
+                document.getElementById('paginationControls').style.display = 'none';
             }
         }
 
-        function renderInvoiceTable(data) {
+        function changePage(page) {
+            const totalPages = Math.ceil(filteredInvoices.length / rowsPerPage);
+            if (totalPages <= 0) return;
+            if (page < 1) page = 1;
+            if (page > totalPages) page = totalPages;
+            currentPage = page;
+            renderInvoiceTable(filteredInvoices, currentPage);
+        }
+
+        function renderPagination(totalItems, page) {
+            const controls = document.getElementById('paginationControls');
+            const info = document.getElementById('paginationInfo');
+            const buttons = document.getElementById('paginationButtons');
+
+            if (!Array.isArray(filteredInvoices) || totalItems === 0) {
+                controls.style.display = 'none';
+                info.innerText = '';
+                buttons.innerHTML = '';
+                return;
+            }
+
+            const totalPages = Math.ceil(totalItems / rowsPerPage);
+            const startIdx = (page - 1) * rowsPerPage;
+            const endIdx = Math.min(startIdx + rowsPerPage, totalItems);
+
+            controls.style.display = 'flex';
+            info.innerText = `បង្ហាញទី ${startIdx + 1} ដល់ទី ${endIdx} នៃចំនួនសរុប ${totalItems} វិក្កយបត្រ (ទំព័រទី ${page} / ${totalPages})`;
+
+            let html = '';
+
+            // Previous Button
+            html += `<button type="button" class="page-btn" onclick="changePage(${page - 1})" ${page === 1 ? 'disabled' : ''}><i class="fa-solid fa-chevron-left"></i> Previous</button>`;
+
+            // Page Number Buttons (1, 2, 3...)
+            for (let i = 1; i <= totalPages; i++) {
+                html += `<button type="button" class="page-btn ${i === page ? 'active' : ''}" onclick="changePage(${i})">${i}</button>`;
+            }
+
+            // Next Button
+            html += `<button type="button" class="page-btn" onclick="changePage(${page + 1})" ${page === totalPages ? 'disabled' : ''}>Next <i class="fa-solid fa-chevron-right"></i></button>`;
+
+            buttons.innerHTML = html;
+        }
+
+        function renderInvoiceTable(data, page = 1) {
             const tbody = document.getElementById('invoiceTableBody');
             tbody.innerHTML = '';
 
             document.getElementById('totalInvoiceCount').innerText = `សរុប៖ ${data.length} វិក្កយបត្រ`;
 
             let sumTotal = 0;
+            data.forEach(inv => {
+                sumTotal += parseFloat(inv.grand_total_usd) || 0;
+            });
 
             if (data.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="9" style="text-align: center;">គ្មានទិន្នន័យវិក្កយបត្រទេ</td></tr>`;
                 document.getElementById('grandTotalSum').innerText = '0.00';
+                renderPagination(0, 1);
                 return;
             }
 
-           data.forEach((inv, index) => {
+            const totalPages = Math.ceil(data.length / rowsPerPage);
+            if (page > totalPages) page = totalPages;
+            if (page < 1) page = 1;
+            currentPage = page;
+
+            const startIndex = (currentPage - 1) * rowsPerPage;
+            const endIndex = Math.min(startIndex + rowsPerPage, data.length);
+            const pageItems = data.slice(startIndex, endIndex);
+
+            pageItems.forEach((inv, idx) => {
+                const globalIndex = startIndex + idx;
                 const amount = parseFloat(inv.grand_total_usd) || 0;
-                sumTotal += amount;
 
                 const tr = document.createElement('tr');
                 const isTax = inv.invoice_type === 'TAX_INVOICE';
@@ -291,9 +432,9 @@
                     : `<span class="badge-unpaid"><i class="fa-solid fa-clock"></i> មិនទាន់សង</span>`;
 
                 tr.innerHTML = `
-                    <td>${index + 1}</td>
+                    <td>${globalIndex + 1}</td>
                     <td>${typeBadge}</td>
-                    <td style="font-weight: bold; color: #1e3c72;" onclick="viewAndPrintInvoice(${inv.id})" style="cursor: pointer;" title="ចុចដើម្បីមើល">${inv.invoice_no || 'N/A'}</td>
+                    <td style="font-weight: bold; color: #1e3c72; cursor: pointer;" onclick="viewAndPrintInvoice(${inv.id})" title="ចុចដើម្បីមើល">${inv.invoice_no || 'N/A'}</td>
                     <td>${inv.charge_to || '-'}</td>
                     <td>${inv.container_no || '-'}</td>
                     <td>${inv.inv_date || '-'}</td>
@@ -307,6 +448,7 @@
                 tbody.appendChild(tr);
             });
             document.getElementById('grandTotalSum').innerText = sumTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            renderPagination(data.length, currentPage);
         }
 
         function filterInvoices() {
@@ -328,7 +470,9 @@
                 return matchesSearch && matchesType;
             });
 
-            renderInvoiceTable(filtered);
+            filteredInvoices = filtered;
+            currentPage = 1;
+            renderInvoiceTable(filteredInvoices, currentPage);
         }
 
         function editInvoice(id) {
@@ -414,7 +558,7 @@
                             </tr>
                             ${isTax ? `
                             <tr>
-                                <td style="border:1px solid #000; padding:4px;">Exch Rate: ${inv.exch_rate} KHR</td> <td colspan="6" style="border:1px solid #000; text-align:right; font-weight:bold; padding:4px;">VAT 10\%</td> <td style="border:1px solid #000; text-align:right; font-weight:bold; padding:4px;">$ ${(parseFloat(inv.vat_amount)||0).toFixed(2)}</td>
+                                <td style="border:1px solid #000; padding:4px;">Exch Rate: ${inv.exch_rate} KHR</td> <td colspan="6" style="border:1px solid #000; text-align:right; font-weight:bold; padding:4px;">VAT 10%</td> <td style="border:1px solid #000; text-align:right; font-weight:bold; padding:4px;">$ ${(parseFloat(inv.vat_amount)||0).toFixed(2)}</td>
                             </tr>` : ''}
                             <tr>
                                 <td colspan="7" style="border:1px solid #000; text-align:right; font-weight:bold; padding:4px;">Grand Total In USD</td>
