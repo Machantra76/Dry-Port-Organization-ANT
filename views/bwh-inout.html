@@ -252,6 +252,64 @@
             background-color: #fcfdfd;
         }
 
+        /* Pagination Styles */
+        .pagination-wrapper {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 20px;
+            background-color: #f8fafc;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .pagination-info {
+            font-size: 13px;
+            color: #475569;
+            font-weight: 600;
+        }
+
+        .pagination-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .page-btn {
+            font-family: 'Kantumruy Pro', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 6px 12px;
+            border: 1px solid #cbd5e1;
+            background-color: #ffffff;
+            color: var(--primary-color);
+            border-radius: 6px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s ease;
+        }
+
+        .page-btn:hover:not(:disabled) {
+            background-color: #eff6ff;
+            border-color: var(--secondary-color);
+        }
+
+        .page-btn.active {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            color: #ffffff;
+        }
+
+        .page-btn:disabled {
+            color: #94a3b8;
+            background-color: #f1f5f9;
+            cursor: not-allowed;
+        }
+
         .badge {
             padding: 4px 10px;
             border-radius: 20px;
@@ -439,6 +497,14 @@
         .btn-secondary:hover {
             background: #cbd5e1;
         }
+
+        @media (max-width: 768px) {
+            .pagination-wrapper {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+            }
+        }
     </style>
 </head>
 <body>
@@ -505,6 +571,12 @@
                     </tbody>
                 </table>
             </div>
+
+            <!-- Pagination Controls (1-10 rows per page) -->
+            <div id="paginationControls" class="pagination-wrapper no-print" style="display: none;">
+                <div id="paginationInfo" class="pagination-info"></div>
+                <div id="paginationButtons" class="pagination-buttons"></div>
+            </div>
         </div>
     </div>
 
@@ -555,7 +627,10 @@
 
     <script>
         let bwhData = [];
+        let filteredBwhData = [];
         let currentUserInfo = null;
+        let currentPage = 1;
+        const rowsPerPage = 10;
 
         document.addEventListener('DOMContentLoaded', () => {
             const userStr = localStorage.getItem('ant_logged_user_info');
@@ -671,19 +746,76 @@
             return false;
         }
 
-        function renderTable(data) {
+        function changePage(page) {
+            const totalPages = Math.ceil(filteredBwhData.length / rowsPerPage);
+            if (totalPages <= 0) return;
+            if (page < 1) page = 1;
+            if (page > totalPages) page = totalPages;
+            currentPage = page;
+            renderTable(filteredBwhData, currentPage);
+        }
+
+        function renderPagination(totalItems, page) {
+            const controls = document.getElementById('paginationControls');
+            const info = document.getElementById('paginationInfo');
+            const buttons = document.getElementById('paginationButtons');
+
+            if (!controls || !info || !buttons) return;
+
+            if (!Array.isArray(filteredBwhData) || totalItems === 0) {
+                controls.style.display = 'none';
+                info.innerText = '';
+                buttons.innerHTML = '';
+                return;
+            }
+
+            const totalPages = Math.ceil(totalItems / rowsPerPage);
+            const startIdx = (page - 1) * rowsPerPage;
+            const endIdx = Math.min(startIdx + rowsPerPage, totalItems);
+
+            controls.style.display = 'flex';
+            info.innerText = `បង្ហាញទី ${startIdx + 1} ដល់ទី ${endIdx} នៃចំនួនសរុប ${totalItems} ជួរ (ទំព័រទី ${page} / ${totalPages})`;
+
+            let html = '';
+
+            // Previous Button
+            html += `<button type="button" class="page-btn" onclick="changePage(${page - 1})" ${page === 1 ? 'disabled' : ''}><i class="fa-solid fa-chevron-left"></i> Previous</button>`;
+
+            // Page Number Buttons (1, 2, 3...)
+            for (let i = 1; i <= totalPages; i++) {
+                html += `<button type="button" class="page-btn ${i === page ? 'active' : ''}" onclick="changePage(${i})">${i}</button>`;
+            }
+
+            // Next Button
+            html += `<button type="button" class="page-btn" onclick="changePage(${page + 1})" ${page === totalPages ? 'disabled' : ''}>Next <i class="fa-solid fa-chevron-right"></i></button>`;
+
+            buttons.innerHTML = html;
+        }
+
+        function renderTable(data, page = 1) {
             const tbody = document.getElementById('bwhTableBody');
             tbody.innerHTML = '';
 
             if (!data || data.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; color: #64748b; padding: 30px;">មិនមានទិន្នន័យទំនិញ ឬយានយន្តក្នុងប្រព័ន្ធឡើយ</td></tr>`;
+                renderPagination(0, 1);
                 return;
             }
+
+            const totalPages = Math.ceil(data.length / rowsPerPage);
+            if (page > totalPages) page = totalPages;
+            if (page < 1) page = 1;
+            currentPage = page;
+
+            const startIndex = (currentPage - 1) * rowsPerPage;
+            const endIndex = Math.min(startIndex + rowsPerPage, data.length);
+            const pageItems = data.slice(startIndex, endIndex);
 
             const isBWHDepartment = checkIsBWHDepartment();
             const disabledAttr = isBWHDepartment ? 'disabled' : '';
 
-            data.forEach((item, index) => {
+            pageItems.forEach((item, index) => {
+                const globalIndex = startIndex + index;
                 const movementType = item.movement_type || item.type || 'IN';
                 let badgeClass = movementType === 'IN' ? 'badge-in' : 'badge-out';
                 let typeText = movementType === 'IN' ? 'ចូល (IN)' : 'ចេញ (OUT)';
@@ -733,7 +865,7 @@
 
                 let row = `
                     <tr>
-                        <td>${index + 1}</td>
+                        <td>${globalIndex + 1}</td>
                         <td><strong>${item.container_number || 'N/A'}</strong></td>
                         <td><span style="color: #2563eb; font-weight: 600;">${item.vehicle_vin || '-'}</span></td>
                         <td>${item.cargo_name || item.cargo}</td>
@@ -756,6 +888,8 @@
                 `;
                 tbody.innerHTML += row;
             });
+
+            renderPagination(data.length, currentPage);
         }
 
         async function renewRecord(id, currentTotalDays) {
@@ -940,7 +1074,15 @@
         function exportToPDF() {
             const element = document.getElementById('pdfContent');
             const pdfTitle = document.getElementById('pdfHeaderTitle');
+            const paginationControls = document.getElementById('paginationControls');
+            const prevDisplay = paginationControls ? paginationControls.style.display : 'none';
+
             pdfTitle.style.display = 'block';
+            if (paginationControls) paginationControls.style.display = 'none';
+
+            // បង្ហាញទិន្នន័យដែលបានត្រងទាំងអស់ពេលទាញយក PDF
+            renderTable(filteredBwhData, 1);
+            if (paginationControls) paginationControls.style.display = 'none';
 
             element.classList.add('pdf-export-mode');
 
@@ -955,10 +1097,14 @@
             html2pdf().from(element).set(options).save().then(() => {
                 element.classList.remove('pdf-export-mode');
                 pdfTitle.style.display = 'none';
+                renderTable(filteredBwhData, currentPage);
+                if (paginationControls) paginationControls.style.display = prevDisplay;
             }).catch(err => {
                 console.error('PDF Export Error:', err);
                 element.classList.remove('pdf-export-mode');
                 pdfTitle.style.display = 'none';
+                renderTable(filteredBwhData, currentPage);
+                if (paginationControls) paginationControls.style.display = prevDisplay;
             });
         }
 
@@ -1004,7 +1150,9 @@
                 return true;
             });
 
-            renderTable(filtered);
+            filteredBwhData = filtered;
+            currentPage = 1;
+            renderTable(filteredBwhData, currentPage);
         }
     </script>
 </body>
