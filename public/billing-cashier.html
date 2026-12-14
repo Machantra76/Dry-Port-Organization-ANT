@@ -378,9 +378,9 @@
 
         <div class="invoice-box" id="invoiceBox">
             
-            <div class="invoice-title-container">
-                <img src="logo.jpg" alt="ANT Logo" class="invoice-logo">
-                <div class="invoice-header-text">
+            <div class="invoice-title-container" id="companyHeaderContainer">
+                <img src="logo.jpg" alt="ANT Logo" class="invoice-logo" id="antLogoImg">
+                <div class="invoice-header-text" id="companyHeaderText">
                     <h2 style="font-size: 16px; margin: 0;">អេ​ អេន ធី ដ្រាយ ផត</h2>
                     <div class="company-name" style="margin-top: 4px;">ANT DRY PORT (CAMBODIA) CO.,LTD</div>
                     <div class="address-text">អាសយដ្ឋាន ៖ ក្បាលដីលេខ ៤៥៦ ផ្លូវបេតុង ភូមិត្រពាំងអារក្ស សង្កាត់ឪឡោក ខណ្ឌកំបូល រាជធានីភ្នំពេញ</div>
@@ -390,7 +390,7 @@
                 </div>
             </div>
 
-            <div class="header-divider"></div>
+            <div class="header-divider" id="headerDivider"></div>
 
             <div class="invoice-type-heading">
                 <h2 id="invMainTitle">វិក្កយបត្រអាករ</h2>
@@ -573,8 +573,17 @@
             const modeTitle = document.getElementById('modeTitle');
             const invoiceNoLabel = document.getElementById('invoiceNoLabel');
             const vatTinLabel = document.getElementById('vatTinLabel');
+            const companyHeaderContainer = document.getElementById('companyHeaderContainer');
+            const antLogoImg = document.getElementById('antLogoImg');
+            const companyHeaderText = document.getElementById('companyHeaderText');
+            const headerDivider = document.getElementById('headerDivider');
 
             if (currentTab === 0) { // Tax Invoice
+                companyHeaderContainer.style.display = "flex";
+                antLogoImg.style.display = "block";
+                companyHeaderText.style.display = "block";
+                headerDivider.style.display = "block";
+
                 invMainTitle.style.display = "block";
                 invMainTitle.innerText = "វិក្កយបត្រអាករ";
                 invSubTitle.innerText = "TAX INVOICE";
@@ -587,6 +596,11 @@
                 invoiceNoLabel.innerText = "Tax Invoice No:";
                 vatTinLabel.innerText = "លេខអត្តសញ្ញាណកម្ម អាកប(VAT-TIN):";
             } else if (currentTab === 1) { // Commercial Invoice
+                companyHeaderContainer.style.display = "flex";
+                antLogoImg.style.display = "block";
+                companyHeaderText.style.display = "block";
+                headerDivider.style.display = "block";
+
                 invMainTitle.style.display = "block";
                 invMainTitle.innerText = "វិក្កយបត្រ";
                 invSubTitle.innerText = "COMMERCIAL INVOICE";
@@ -601,6 +615,11 @@
                 invoiceNoLabel.innerText = "Invoice No:";
                 vatTinLabel.innerText = "Container No:";
             } else if (currentTab === 2) { // Debit Note
+                companyHeaderContainer.style.display = "none";
+                antLogoImg.style.display = "none";
+                companyHeaderText.style.display = "none";
+                headerDivider.style.display = "none";
+
                 invMainTitle.style.display = "none";
                 invSubTitle.innerText = "DEBIT NOTED";
                 vatTinSection.style.display = "none";
