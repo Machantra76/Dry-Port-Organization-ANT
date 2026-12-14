@@ -102,6 +102,64 @@
         th, td { padding: 12px 15px; border-bottom: 1px solid var(--border-color); white-space: nowrap; }
         th { background-color: #f8fafc; color: var(--primary-color); font-weight: 700; }
 
+        /* Pagination Styles */
+        .pagination-wrapper {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 20px;
+            background-color: #f8fafc;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .pagination-info {
+            font-size: 13px;
+            color: #475569;
+            font-weight: 600;
+        }
+
+        .pagination-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .page-btn {
+            font-family: 'Kantumruy Pro', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 6px 12px;
+            border: 1px solid #cbd5e1;
+            background-color: #ffffff;
+            color: var(--primary-color);
+            border-radius: 6px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s ease;
+        }
+
+        .page-btn:hover:not(:disabled) {
+            background-color: #eff6ff;
+            border-color: var(--secondary-color);
+        }
+
+        .page-btn.active {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            color: #ffffff;
+        }
+
+        .page-btn:disabled {
+            color: #94a3b8;
+            background-color: #f1f5f9;
+            cursor: not-allowed;
+        }
+
         .badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; display: inline-block; }
         .badge-active { background-color: #d1fae5; color: #065f46; }
         .badge-type { background-color: #e0f2fe; color: #0369a1; font-weight: 700; }
@@ -118,6 +176,14 @@
         .form-control, .form-select { width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 6px; box-sizing: border-box; font-family: 'Kantumruy Pro', sans-serif; outline: none; }
         .form-row { display: flex; gap: 15px; }
         .form-row .form-group { flex: 1; }
+
+        @media (max-width: 768px) {
+            .pagination-wrapper {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+            }
+        }
     </style>
 </head>
 <body>
@@ -171,6 +237,12 @@
                         <!-- Loaded dynamically -->
                     </tbody>
                 </table>
+            </div>
+
+            <!-- Pagination Controls (1-10 rows per page) -->
+            <div id="paginationControls" class="pagination-wrapper no-print" style="display: none;">
+                <div id="paginationInfo" class="pagination-info"></div>
+                <div id="paginationButtons" class="pagination-buttons"></div>
             </div>
         </div>
     </div>
@@ -269,8 +341,11 @@
 
     <script>
         let permitData = [];
+        let filteredPermitData = [];
         let bwhRecords = [];
         let currentUserInfo = null;
+        let currentPage = 1;
+        const rowsPerPage = 10;
 
         document.addEventListener('DOMContentLoaded', () => {
             const userStr = localStorage.getItem('ant_logged_user_info');
@@ -305,9 +380,14 @@
             try {
                 const res = await fetch('/api/customs-permits');
                 permitData = await res.json();
-                renderTable(permitData);
+                filteredPermitData = Array.isArray(permitData) ? [...permitData] : [];
+                currentPage = 1;
+                renderTable(filteredPermitData, currentPage);
             } catch (err) {
                 console.error('Error:', err);
+                filteredPermitData = [];
+                document.getElementById('permitTableBody').innerHTML = `<tr><td colspan="14" style="text-align: center; color: #ef4444; padding: 30px;">មានបញ្ហាក្នុងការទាញយកទិន្នន័យពី Server</td></tr>`;
+                document.getElementById('paginationControls').style.display = 'none';
             }
         }
 
@@ -342,18 +422,75 @@
             }
         }
 
-        function renderTable(data) {
+        function changePage(page) {
+            const totalPages = Math.ceil(filteredPermitData.length / rowsPerPage);
+            if (totalPages <= 0) return;
+            if (page < 1) page = 1;
+            if (page > totalPages) page = totalPages;
+            currentPage = page;
+            renderTable(filteredPermitData, currentPage);
+        }
+
+        function renderPagination(totalItems, page) {
+            const controls = document.getElementById('paginationControls');
+            const info = document.getElementById('paginationInfo');
+            const buttons = document.getElementById('paginationButtons');
+
+            if (!controls || !info || !buttons) return;
+
+            if (!Array.isArray(filteredPermitData) || totalItems === 0) {
+                controls.style.display = 'none';
+                info.innerText = '';
+                buttons.innerHTML = '';
+                return;
+            }
+
+            const totalPages = Math.ceil(totalItems / rowsPerPage);
+            const startIdx = (page - 1) * rowsPerPage;
+            const endIdx = Math.min(startIdx + rowsPerPage, totalItems);
+
+            controls.style.display = 'flex';
+            info.innerText = `បង្ហាញទី ${startIdx + 1} ដល់ទី ${endIdx} នៃចំនួនសរុប ${totalItems} ជួរ (ទំព័រទី ${page} / ${totalPages})`;
+
+            let html = '';
+
+            // Previous Button
+            html += `<button type="button" class="page-btn" onclick="changePage(${page - 1})" ${page === 1 ? 'disabled' : ''}><i class="fa-solid fa-chevron-left"></i> Previous</button>`;
+
+            // Page Number Buttons (1, 2, 3...)
+            for (let i = 1; i <= totalPages; i++) {
+                html += `<button type="button" class="page-btn ${i === page ? 'active' : ''}" onclick="changePage(${i})">${i}</button>`;
+            }
+
+            // Next Button
+            html += `<button type="button" class="page-btn" onclick="changePage(${page + 1})" ${page === totalPages ? 'disabled' : ''}>Next <i class="fa-solid fa-chevron-right"></i></button>`;
+
+            buttons.innerHTML = html;
+        }
+
+        function renderTable(data, page = 1) {
             const tbody = document.getElementById('permitTableBody');
             tbody.innerHTML = '';
             if (!data || data.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="14" style="text-align: center; color: #64748b; padding: 30px;">មិនមានទិន្នន័យលិខិតអនុញ្ញាតគយឡើយ</td></tr>`;
+                renderPagination(0, 1);
                 return;
             }
+
+            const totalPages = Math.ceil(data.length / rowsPerPage);
+            if (page > totalPages) page = totalPages;
+            if (page < 1) page = 1;
+            currentPage = page;
+
+            const startIndex = (currentPage - 1) * rowsPerPage;
+            const endIndex = Math.min(startIndex + rowsPerPage, data.length);
+            const pageItems = data.slice(startIndex, endIndex);
 
             const isBWHDepartment = checkIsBWHDepartment();
             const deleteDisabledAttr = isBWHDepartment ? 'disabled' : '';
 
-            data.forEach((item, index) => {
+            pageItems.forEach((item, index) => {
+                const globalIndex = startIndex + index;
                 const isRegistered = item.manifest_number && item.manifest_number.trim() !== '';
                 
                 const editBtnStyle = isRegistered ? 'background: #cbd5e1; color: #64748b; cursor: not-allowed; pointer-events: none;' : '';
@@ -361,7 +498,7 @@
 
                 tbody.innerHTML += `
                     <tr>
-                        <td>${index + 1}</td>
+                        <td>${globalIndex + 1}</td>
                         <td><span class="badge badge-type">${item.doc_type || 'I'}</span></td>
                         <td><strong>${item.permit_number || '-'}</strong></td>
                         <td><span style="color: #0369a1; font-weight: 600;">${item.customs_reg_number || '-'}</span></td>
@@ -385,6 +522,8 @@
                     </tr>
                 `;
             });
+
+            renderPagination(data.length, currentPage);
         }
 
         async function savePermit(e) {
@@ -519,7 +658,9 @@
                 (i.vehicle_vin && i.vehicle_vin.toLowerCase().includes(query)) ||
                 (i.company_name && i.company_name.toLowerCase().includes(query))
             );
-            renderTable(filtered);
+            filteredPermitData = filtered;
+            currentPage = 1;
+            renderTable(filteredPermitData, currentPage);
         }
     </script>
 </body>
