@@ -475,15 +475,21 @@
             </button>
         </div>
 
-        <!-- របារច្រោះកាលបរិច្ឆេទសម្រាប់ Dashboard (From Date - To Date) -->
+        <!-- របារច្រោះកាលបរិច្ឆេទ និងឈ្មោះក្រុមហ៊ុនសម្រាប់ Dashboard -->
         <div class="filter-action-bar mb-4">
             <div class="row g-3 align-items-end">
                 <div class="col-md-4">
-                    <label class="form-label"><i class="fa-regular fa-calendar me-1"></i> កាលបរិច្ឆេទចាប់ពី (From Date):</label>
+                    <label class="form-label"><i class="fa-solid fa-building me-1"></i> ឈ្មោះក្រុមហ៊ុន ឬម្ចាស់ទំនិញ (Company / Owner Name):</label>
+                    <select class="form-select" id="dashCompanyName" onchange="filterDashboardCharts()">
+                        <option value="">-- ទាំងអស់ (All Companies / Owners) --</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label"><i class="fa-regular fa-calendar me-1"></i> ចាប់ពី (From Date):</label>
                     <input type="date" class="form-control" id="dashFromDate">
                 </div>
-                <div class="col-md-4">
-                    <label class="form-label"><i class="fa-regular fa-calendar-check me-1"></i> ដល់កាលបរិច្ឆេទ (To Date):</label>
+                <div class="col-md-2">
+                    <label class="form-label"><i class="fa-regular fa-calendar-check me-1"></i> ដល់ (To Date):</label>
                     <input type="date" class="form-control" id="dashToDate">
                 </div>
                 <div class="col-md-4">
@@ -777,6 +783,33 @@
         loadDocuments();
     });
 
+    // មុខងារបំពេញបញ្ជីឈ្មោះក្រុមហ៊ុន ឬម្ចាស់ទំនិញក្នុង Dashboard Filter
+    function populateDashboardCompanyDropdown() {
+        const select = document.getElementById('dashCompanyName');
+        if (!select) return;
+
+        const currentSelected = select.value;
+        const uniqueCompanies = Array.from(
+            new Set(
+                (Array.isArray(documentDataList) ? documentDataList : [])
+                    .map(item => (item.company_name || '').trim())
+                    .filter(name => name !== '')
+            )
+        ).sort((a, b) => a.localeCompare(b, 'km'));
+
+        select.innerHTML = '<option value="">-- ទាំងអស់ (All Companies / Owners) --</option>';
+        uniqueCompanies.forEach(company => {
+            const option = document.createElement('option');
+            option.value = company;
+            option.textContent = company;
+            select.appendChild(option);
+        });
+
+        if (currentSelected && uniqueCompanies.includes(currentSelected)) {
+            select.value = currentSelected;
+        }
+    }
+
     // មុខងារប្តូរទិដ្ឋភាពរវាង Form, Table និង Dashboard
     function switchSection(section) {
         const formSection = document.getElementById('formSection');
@@ -813,24 +846,31 @@
             const response = await fetch('/api/customs-documents');
             documentDataList = await response.json();
             filteredDocumentList = Array.isArray(documentDataList) ? [...documentDataList] : [];
+            populateDashboardCompanyDropdown();
             currentPage = 1;
             renderTable(filteredDocumentList, currentPage);
             filterDashboardCharts();
         } catch (err) {
             console.error('Error loading customs documents:', err);
             filteredDocumentList = [];
+            populateDashboardCompanyDropdown();
             document.getElementById('documentTableBody').innerHTML = `<tr><td colspan="10" class="text-center text-danger py-4">មានបញ្ហាក្នុងការទាញយកទិន្នន័យពី Server</td></tr>`;
             document.getElementById('paginationControls').style.display = 'none';
             updateDashboardCharts([]);
         }
     }
 
-    // មុខងារច្រោះទិន្នន័យ Dashboard តាម From Date និង To Date
+    // មុខងារច្រោះទិន្នន័យ Dashboard តាម ឈ្មោះក្រុមហ៊ុន, From Date និង To Date
     function filterDashboardCharts() {
+        const selectedCompany = (document.getElementById('dashCompanyName')?.value || '').trim();
         const fromDate = document.getElementById('dashFromDate').value;
         const toDate = document.getElementById('dashToDate').value;
 
         const filtered = documentDataList.filter(item => {
+            if (selectedCompany && (item.company_name || '').trim() !== selectedCompany) {
+                return false;
+            }
+
             if (!fromDate && !toDate) return true;
             if (item.document_date) {
                 const itemDate = item.document_date.split('T')[0];
@@ -846,6 +886,8 @@
 
     // មុខងារកំណត់ការច្រោះ Dashboard ឡើងវិញ
     function resetDashboardFilter() {
+        const companySelect = document.getElementById('dashCompanyName');
+        if (companySelect) companySelect.value = '';
         document.getElementById('dashFromDate').value = '';
         document.getElementById('dashToDate').value = '';
         updateDashboardCharts(documentDataList);
