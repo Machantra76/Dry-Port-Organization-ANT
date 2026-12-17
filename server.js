@@ -37,6 +37,15 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/views', express.static(path.join(__dirname, 'views')));
 
+function normalizeEntityCode(entityInput, invoiceNo = '') {
+    const raw = String(entityInput || '').trim().toUpperCase();
+    if (raw === 'ANT1') return 'ANT1';
+    if (raw === 'ANT') return 'ANT';
+    const invNo = String(invoiceNo || '').trim().toUpperCase();
+    if (invNo.startsWith('ANT1-') || invNo.startsWith('ANT1/')) return 'ANT1';
+    return 'ANT';
+}
+
 async function processPendingSchedules() {
     try {
         const result = await pool.query(
@@ -652,6 +661,7 @@ async function initializeDatabase() {
         await client.query(`
             CREATE TABLE IF NOT EXISTS tax_invoices (
                 id SERIAL PRIMARY KEY,
+                entity_code VARCHAR(20) NOT NULL DEFAULT 'ANT',
                 invoice_type VARCHAR(50) NOT NULL,
                 invoice_no VARCHAR(100) NOT NULL,
                 charge_to VARCHAR(255),
@@ -679,6 +689,7 @@ async function initializeDatabase() {
             );
         `);
    
+        await client.query(`ALTER TABLE tax_invoices ADD COLUMN IF NOT EXISTS entity_code VARCHAR(20) NOT NULL DEFAULT 'ANT';`);
         await client.query(`ALTER TABLE tax_invoices ADD COLUMN IF NOT EXISTS date_out VARCHAR(100);`);
         await client.query(`ALTER TABLE tax_invoices ADD COLUMN IF NOT EXISTS note TEXT;`);
         await client.query(`ALTER TABLE tax_invoices ADD COLUMN IF NOT EXISTS address_kh TEXT;`);
@@ -925,8 +936,13 @@ app.post('/api/fleet/activity-logs', async (req, res) => {
 // API Routes: គ្រប់គ្រងបញ្ជីវិក្កយបត្រ (Invoice List APIs)
 // ==========================================
 app.get('/api/tax-invoices', async (req, res) => {
+    const entityParam = (req.query.entity || req.query.branch || '').toString().trim().toUpperCase();
     try {
         const result = await pool.query('SELECT * FROM tax_invoices ORDER BY id DESC');
+        if (entityParam === 'ANT' || entityParam === 'ANT1') {
+            const filtered = result.rows.filter(row => normalizeEntityCode(row.entity_code, row.invoice_no) === entityParam);
+            return res.json(filtered);
+        }
         res.json(result.rows);
     } catch (err) {
         console.error('Error fetching tax invoices:', err);
@@ -974,24 +990,29 @@ app.get('/views/invoice-list.html', (req, res) => {
 // ==========================================
 app.get('/api/invoices/stats', async (req, res) => {
     const { customerName } = req.query;
+    const entityParam = (req.query.entity || req.query.branch || '').toString().trim().toUpperCase();
     if (!customerName) {
         return res.status(400).json({ success: false, error: 'សូមបញ្ជាក់ឈ្មោះអតិថិជន (Charge To)' });
     }
 
     try {
         const query = `
-            SELECT 
-                COUNT(*) as total_invoices,
-                COALESCE(SUM(grand_total_usd), 0) as total_amount_usd
+            SELECT *
             FROM tax_invoices 
             WHERE charge_to ILIKE $1
         `;
         const result = await pool.query(query, [`%${customerName.trim()}%`]);
+        const rows = (entityParam === 'ANT' || entityParam === 'ANT1')
+            ? result.rows.filter(row => normalizeEntityCode(row.entity_code, row.invoice_no) === entityParam)
+            : result.rows;
+
+        const totalInvoices = rows.length;
+        const totalAmountUsd = rows.reduce((sum, row) => sum + (parseFloat(row.grand_total_usd) || 0), 0);
         
         res.json({
             success: true,
-            total_invoices: parseInt(result.rows[0].total_invoices) || 0,
-            total_amount_usd: parseFloat(result.rows[0].total_amount_usd) || 0
+            total_invoices: totalInvoices,
+            total_amount_usd: totalAmountUsd
         });
     } catch (err) {
         console.error('Error fetching customer invoice stats:', err);
@@ -1001,22 +1022,24 @@ app.get('/api/invoices/stats', async (req, res) => {
 
 app.post('/api/tax-invoices', async (req, res) => {
     const {
-        invoice_type, invoice_no, charge_to, seal_no, address_kh, address, container_no,
+        entity_code, branch_code, invoice_type, invoice_no, charge_to, seal_no, address_kh, address, container_no,
         remark, inv_date, date_out, truck_out, truck_in, owner, booking_by, size, note,
         items, subtotal, exch_rate, vat_amount, grand_total_usd, grand_total_khr
     } = req.body;
 
+    const resolvedEntity = normalizeEntityCode(entity_code || branch_code, invoice_no);
+
     try {
         const query = `
             INSERT INTO tax_invoices (
-                invoice_type, invoice_no, charge_to, seal_no, address_kh, address, container_no,
+                entity_code, invoice_type, invoice_no, charge_to, seal_no, address_kh, address, container_no,
                 remark, inv_date, date_out, truck_out, truck_in, owner, booking_by, size, note,
                 items, subtotal, exch_rate, vat_amount, grand_total_usd, grand_total_khr
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
+            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)
             RETURNING *;
         `;
         const values = [
-            invoice_type || 'TAX_INVOICE', invoice_no, charge_to, seal_no, address_kh || null, address || null, container_no,
+            resolvedEntity, invoice_type || 'TAX_INVOICE', invoice_no, charge_to, seal_no, address_kh || null, address || null, container_no,
             remark, inv_date, date_out || null, truck_out, truck_in, owner, booking_by, size, note || null,
             JSON.stringify(items || []), subtotal || 0, exch_rate || 4085, vat_amount || 0,
             grand_total_usd || 0, grand_total_khr || 0
@@ -1033,24 +1056,26 @@ app.post('/api/tax-invoices', async (req, res) => {
 app.put('/api/tax-invoices/:id', async (req, res) => {
     const { id } = req.params;
     const {
-        invoice_type, invoice_no, charge_to, seal_no, address_kh, address, container_no,
+        entity_code, branch_code, invoice_type, invoice_no, charge_to, seal_no, address_kh, address, container_no,
         remark, inv_date, date_out, truck_out, truck_in, owner, booking_by, size, note,
         items, subtotal, exch_rate, vat_amount, grand_total_usd, grand_total_khr
     } = req.body;
 
+    const resolvedEntity = normalizeEntityCode(entity_code || branch_code, invoice_no);
+
     try {
         const query = `
             UPDATE tax_invoices 
-            SET invoice_type = $1, invoice_no = $2, charge_to = $3, seal_no = $4, 
-                address_kh = $5, address = $6, container_no = $7, remark = $8, inv_date = $9, date_out = $10,
-                truck_out = $11, truck_in = $12, owner = $13, booking_by = $14, 
-                size = $15, note = $16, items = $17, subtotal = $18, exch_rate = $19, 
-                vat_amount = $20, grand_total_usd = $21, grand_total_khr = $22
-            WHERE id = $23 
+            SET entity_code = $1, invoice_type = $2, invoice_no = $3, charge_to = $4, seal_no = $5, 
+                address_kh = $6, address = $7, container_no = $8, remark = $9, inv_date = $10, date_out = $11,
+                truck_out = $12, truck_in = $13, owner = $14, booking_by = $15, 
+                size = $16, note = $17, items = $18, subtotal = $19, exch_rate = $20, 
+                vat_amount = $21, grand_total_usd = $22, grand_total_khr = $23
+            WHERE id = $24 
             RETURNING *;
         `;
         const values = [
-            invoice_type || 'TAX_INVOICE', invoice_no, charge_to, seal_no, address_kh || null, address || null, container_no,
+            resolvedEntity, invoice_type || 'TAX_INVOICE', invoice_no, charge_to, seal_no, address_kh || null, address || null, container_no,
             remark, inv_date, date_out || null, truck_out, truck_in, owner, booking_by, size, note || null,
             JSON.stringify(items || []), subtotal || 0, exch_rate || 4085, vat_amount || 0,
             grand_total_usd || 0, grand_total_khr || 0, id
