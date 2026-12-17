@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>បញ្ជីវិក្កយបត្រ - ANT Dry Port</title>
+    <title>បញ្ជីវិក្កយបត្រ - ANT Dry Port & BWH</title>
     <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -15,12 +15,19 @@
             --text-main: #333333;
         }
 
+        body.branch-bwh {
+            --primary-color: #0f4c5c;
+            --secondary-color: #1b7a8c;
+            --bg-color: #eef6f8;
+        }
+
         body {
             font-family: 'Kantumruy Pro', sans-serif;
             background-color: var(--bg-color);
             color: var(--text-main);
             margin: 0;
             padding: 0;
+            transition: background-color 0.25s ease;
         }
 
         header {
@@ -30,12 +37,72 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
         }
 
         .container {
             max-width: 1250px;
             margin: 20px auto;
             padding: 0 15px;
+        }
+
+        .branch-switcher-card {
+            background: white;
+            padding: 14px 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            margin-bottom: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .branch-tabs {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .branch-tab-btn {
+            font-family: 'Kantumruy Pro', sans-serif;
+            font-weight: 700;
+            font-size: 13px;
+            padding: 9px 18px;
+            border-radius: 7px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #334155;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: all 0.2s ease;
+        }
+
+        .branch-tab-btn.active.ant-active {
+            background: #1e3c72;
+            border-color: #1e3c72;
+            color: #ffffff;
+            box-shadow: 0 3px 8px rgba(30, 60, 114, 0.25);
+        }
+
+        .branch-tab-btn.active.bwh-active {
+            background: #0f4c5c;
+            border-color: #0f4c5c;
+            color: #ffffff;
+            box-shadow: 0 3px 8px rgba(15, 76, 92, 0.25);
+        }
+
+        .branch-meta-pill {
+            font-size: 12px;
+            font-weight: 600;
+            color: #475569;
+            background: #f1f5f9;
+            padding: 6px 12px;
+            border-radius: 999px;
         }
 
         .card {
@@ -92,7 +159,11 @@
         .btn-success { background: #10b981; color: white; }
         .btn-warning { background: #f59e0b; color: white; padding: 6px 10px; font-size: 12px; }
         .btn-danger { background: #ef4444; color: white; padding: 6px 10px; font-size: 12px; }
-        .btn-print { background: #0284c7; color: white; padding: 6px 10px; font-size: 12px; }
+
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+        }
 
         table {
             width: 100%;
@@ -116,7 +187,6 @@
             font-weight: bold;
         }
 
-        /* Pagination Styles */
         .pagination-wrapper {
             display: flex;
             flex-wrap: wrap;
@@ -230,6 +300,12 @@
             overflow-y: auto;
         }
 
+        .preview-logo {
+            width: 76px;
+            height: 76px;
+            object-fit: contain;
+        }
+
         @media (max-width: 768px) {
             .pagination-wrapper {
                 flex-direction: column;
@@ -250,23 +326,35 @@
 
     <header class="no-print">
         <div>
-            <h1 style="margin:0; font-size: 18px;">ប្រព័ន្ធគ្រប់គ្រងវិក្កយបត្រ - ANT Dry Port</h1>
+            <h1 id="headerTitle" style="margin:0; font-size: 18px;">ប្រព័ន្ធគ្រប់គ្រងវិក្កយបត្រ - ANT Dry Port</h1>
         </div>
-        <div style="display: flex; gap: 10px;">
-            <a href="/billing-cashier.html" class="btn btn-success"><i class="fa-solid fa-plus-circle"></i> បង្កើតវិក្កយបត្រថ្មី</a>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <a id="newInvoiceLink" href="/billing-cashier.html?branch=ANT" class="btn btn-success"><i class="fa-solid fa-plus-circle"></i> បង្កើតវិក្កយបត្រថ្មី</a>
             <a href="/" class="btn btn-slate"><i class="fa-solid fa-house"></i> ទំព័រដើម</a>
         </div>
     </header>
 
-    <div class="container no-print">
-        <div class="card">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-                <h3 style="margin:0;"><i class="fa-solid fa-list-check"></i> បញ្ជីប្រវត្តិវិក្កយបត្រទាំងអស់</h3>
+    <div class="container">
+        <div class="branch-switcher-card no-print">
+            <div class="branch-tabs" role="tablist" aria-label="ជ្រើសរើសសាខា">
+                <button type="button" id="branchBtnANT" class="branch-tab-btn ant-active active" onclick="switchBranch('ANT')">
+                    <i class="fa-solid fa-warehouse"></i> សាខា ANT Dry Port
+                </button>
+                <button type="button" id="branchBtnBWH" class="branch-tab-btn bwh-active" onclick="switchBranch('BWH')">
+                    <i class="fa-solid fa-boxes-stacked"></i> សាខា BWH (Bonded Warehouse)
+                </button>
+            </div>
+            <div class="branch-meta-pill" id="branchStatusBadge">សាខាបច្ចុប្បន្ន៖ ANT (ប្រើ Logo រួមគ្នា)</div>
+        </div>
+
+        <div class="card no-print">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+                <h3 id="listHeading" style="margin:0;"><i class="fa-solid fa-list-check"></i> បញ្ជីប្រវត្តិវិក្កយបត្រ - ANT Dry Port</h3>
                 <span id="totalInvoiceCount" style="font-weight: bold; color: #0284c7;">សរុប៖ 0 វិក្កយបត្រ</span>
             </div>
 
             <div class="filter-bar">
-                <input type="text" id="searchInput" placeholder="ស្វែងរក លេខវិក្កយបត្រ, អតិថិជន, លេខទូ..." style="width: 300px;" onkeyup="filterInvoices()">
+                <input type="text" id="searchInput" placeholder="ស្វែងរក លេខវិក្កយបត្រ, អតិថិជន, លេខទូ..." style="width: 300px; max-width: 100%;" oninput="filterInvoices()">
                 <select id="typeFilter" onchange="filterInvoices()">
                     <option value="ALL">-- គ្រប់ប្រភេទ --</option>
                     <option value="TAX_INVOICE">Tax Invoice (អាករ)</option>
@@ -275,33 +363,34 @@
                 </select>
             </div>
 
-            <table>
-                <thead>
-                    <tr>
-                        <th style="width: 4%;">ល.រ</th>
-                        <th style="width: 11%;">ប្រភេទ</th>
-                        <th style="width: 12%;">លេខវិក្កយបត្រ</th>
-                        <th style="width: 18%;">អ្នកបង់ប្រាក់ (Charge To)</th>
-                        <th style="width: 12%;">លេខកុងតឺន័រ</th>
-                        <th style="width: 11%;">កាលបរិច្ឆេទ</th>
-                        <th style="width: 12%; text-align: right;">ទឹកប្រាក់ ($)</th>
-                        <th style="width: 11%; text-align: center;">ស្ថានភាព</th>
-                        <th style="width: 9%; text-align: center;">សកម្មភាព</th>
-                    </tr>
-                </thead>
-                <tbody id="invoiceTableBody">
-                    <tr><td colspan="9" style="text-align: center;">កំពុងទាញយកទិន្នន័យ...</td></tr>
-                </tbody>
-                <tfoot>
-                    <tr class="table-footer">
-                        <td colspan="6" style="text-align: right; font-size: 14px;">សរុបទឹកប្រាក់សរុបរួម (Grand Total):</td>
-                        <td style="text-align: right; font-size: 15px; color: #10b981; font-weight: bold;">$ <span id="grandTotalSum">0.00</span></td>
-                        <td colspan="2"></td>
-                    </tr>
-                </tfoot>
-            </table>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width: 4%;">ល.រ</th>
+                            <th style="width: 11%;">ប្រភេទ</th>
+                            <th style="width: 12%;">លេខវិក្កយបត្រ</th>
+                            <th style="width: 18%;">អ្នកបង់ប្រាក់ (Charge To)</th>
+                            <th style="width: 12%;">លេខកុងតឺន័រ</th>
+                            <th style="width: 11%;">កាលបរិច្ឆេទ</th>
+                            <th style="width: 12%; text-align: right;">ទឹកប្រាក់ ($)</th>
+                            <th style="width: 11%; text-align: center;">ស្ថានភាព</th>
+                            <th style="width: 9%; text-align: center;">សកម្មភាព</th>
+                        </tr>
+                    </thead>
+                    <tbody id="invoiceTableBody">
+                        <tr><td colspan="9" style="text-align: center;">កំពុងទាញយកទិន្នន័យ...</td></tr>
+                    </tbody>
+                    <tfoot>
+                        <tr class="table-footer">
+                            <td colspan="6" style="text-align: right; font-size: 14px;">សរុបទឹកប្រាក់សរុបរួម (Grand Total):</td>
+                            <td style="text-align: right; font-size: 15px; color: #10b981; font-weight: bold;">$ <span id="grandTotalSum">0.00</span></td>
+                            <td colspan="2"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
 
-            <!-- Pagination Controls (1-10 rows per page) -->
             <div id="paginationControls" class="pagination-wrapper" style="display: none;">
                 <div id="paginationInfo" class="pagination-info"></div>
                 <div id="paginationButtons" class="pagination-buttons"></div>
@@ -315,32 +404,124 @@
             <div class="no-print" style="display: flex; justify-content: space-between; margin-bottom: 15px; border-bottom: 1px solid #ccc; padding-bottom: 10px;">
                 <h3 style="margin:0;"><i class="fa-solid fa-file-invoice"></i> មើល និងបោះពុម្ពវិក្កយបត្រចាស់</h3>
                 <div style="display: flex; gap: 8px;">
-                    <button class="btn btn-primary" onclick="window.print()"><i class="fa-solid fa-print"></i> បោះពុម្ព (Print)</button>
-                    <button class="btn btn-danger" onclick="closeModal()"><i class="fa-solid fa-xmark"></i> បិទ</button>
+                    <button type="button" class="btn btn-primary" onclick="window.print()"><i class="fa-solid fa-print"></i> បោះពុម្ព (Print)</button>
+                    <button type="button" class="btn btn-danger" onclick="closeModal()"><i class="fa-solid fa-xmark"></i> បិទ</button>
                 </div>
             </div>
             
-            <div id="printArea">
-                <!-- Content Inserted Dynamically -->
-            </div>
+            <div id="printArea"></div>
         </div>
     </div>
 
     <script>
+        const SHARED_LOGO_SRC = 'logo.jpg';
+
+        const BRANCH_CONFIG = {
+            ANT: {
+                code: 'ANT',
+                shortLabel: 'ANT Dry Port',
+                badgeText: 'សាខាបច្ចុប្បន្ន៖ ANT (ប្រើ Logo រួមគ្នា)',
+                headerTitle: 'ប្រព័ន្ធគ្រប់គ្រងវិក្កយបត្រ - ANT Dry Port',
+                listHeading: 'បញ្ជីប្រវត្តិវិក្កយបត្រ - ANT Dry Port',
+                nameKh: 'អេ អេន ធី ដ្រាយ ផត',
+                nameEn: 'ANT DRY PORT (CAMBODIA) CO.,LTD',
+                addressKh: 'អាសយដ្ឋាន ៖ ក្បាលដីលេខ ៤៥៦ ផ្លូវបេតុង ភូមិត្រពាំងអារក្ស សង្កាត់ឪឡោក ខណ្ឌកំបូល រាជធានីភ្នំពេញ',
+                addressEn: 'Kbal Di Leak 456, Beton Street, Phum Trapeang Arak, Sangkat Ou Lok, Khan Kambol, Phnom Penh',
+                contactLine: 'Tel: (+855) 10 79 7777 | Email: antdryport@gmail.com',
+                vatTin: 'លេខអត្តសញ្ញាណកម្ម អាកប (VAT-TIN) ៖ K010-902503705'
+            },
+            BWH: {
+                code: 'BWH',
+                shortLabel: 'BWH Branch',
+                badgeText: 'សាខាបច្ចុប្បន្ន៖ BWH (ប្រើ Logo រួមគ្នា)',
+                headerTitle: 'ប្រព័ន្ធគ្រប់គ្រងវិក្កយបត្រ - BWH Branch',
+                listHeading: 'បញ្ជីប្រវត្តិវិក្កយបត្រ - BWH Branch',
+                nameKh: 'ឃ្លាំងទំនិញជាប់ពន្ធ ប៊ី ដាប់ប៊លយូ អេច',
+                nameEn: 'BWH BONDED WAREHOUSE (CAMBODIA) CO.,LTD',
+                addressKh: 'អាសយដ្ឋាន ៖ [បំពេញអាសយដ្ឋានសាខា BWH នៅទីនេះ]',
+                addressEn: '[Enter BWH Branch Address Here]',
+                contactLine: 'Tel: (+855) [លេខទូរស័ព្ទ BWH] | Email: [bwh@example.com]',
+                vatTin: 'លេខអត្តសញ្ញាណកម្ម អាកប (VAT-TIN) ៖ [បំពេញ VAT-TIN សាខា BWH]'
+            }
+        };
+
+        
+        function showNotice(msg) {
+            const bar = document.getElementById('branchStatusBadge');
+            if (bar) bar.innerText = msg;
+            try { if (window.top === window.self && typeof window.alert === 'function') window.alert(msg); } catch (e) {}
+        }
+
+        function askConfirm(msg) {
+            try { if (window.top === window.self && typeof window.confirm === 'function') return window.confirm(msg); } catch (e) {}
+            return true;
+        }
+
+        let currentBranch = 'ANT';
         let allInvoices = [];
         let filteredInvoices = [];
         let currentPage = 1;
         const rowsPerPage = 10;
 
+        function getInitialBranch() {
+            const params = new URLSearchParams(window.location.search);
+            const qBranch = (params.get('branch') || '').toUpperCase();
+            if (qBranch === 'BWH' || qBranch === 'ANT') return qBranch;
+            try {
+                const saved = (localStorage.getItem('selectedInvoiceBranch') || '').toUpperCase();
+                if (saved === 'BWH' || saved === 'ANT') return saved;
+            } catch (e) {}
+            return 'ANT';
+        }
+
+        function syncBranchURL(branch) {
+            try {
+                const url = new URL(window.location.href);
+                url.searchParams.set('branch', branch);
+                window.history.replaceState({}, '', url.toString());
+            } catch (e) {}
+            try {
+                localStorage.setItem('selectedInvoiceBranch', branch);
+            } catch (e) {}
+        }
+
+        function applyBranchTheme(branch) {
+            const cfg = BRANCH_CONFIG[branch] || BRANCH_CONFIG.ANT;
+            document.body.classList.toggle('branch-bwh', branch === 'BWH');
+            document.getElementById('headerTitle').innerText = cfg.headerTitle;
+            document.getElementById('listHeading').innerHTML = `<i class="fa-solid fa-list-check"></i> ${cfg.listHeading}`;
+            document.getElementById('branchStatusBadge').innerText = cfg.badgeText;
+            document.getElementById('newInvoiceLink').href = `/billing-cashier.html?branch=${branch}`;
+
+            document.getElementById('branchBtnANT').classList.toggle('active', branch === 'ANT');
+            document.getElementById('branchBtnBWH').classList.toggle('active', branch === 'BWH');
+        }
+
+        function switchBranch(branch) {
+            if (!BRANCH_CONFIG[branch]) return;
+            currentBranch = branch;
+            syncBranchURL(branch);
+            applyBranchTheme(branch);
+            filterInvoices();
+        }
+
+        function normalizeBranch(inv) {
+            const explicit = (inv.branch || inv.branch_code || '').toString().trim().toUpperCase();
+            if (explicit === 'BWH' || explicit === 'ANT') return explicit;
+            const invNo = (inv.invoice_no || '').toString().trim().toUpperCase();
+            if (invNo.startsWith('BWH-') || invNo.includes('-BWH-')) return 'BWH';
+            return 'ANT';
+        }
+
         async function loadInvoices() {
             try {
-                const response = await fetch('/api/tax-invoices');
-                allInvoices = await response.json();
-                filteredInvoices = Array.isArray(allInvoices) ? [...allInvoices] : [];
-                currentPage = 1;
-                renderInvoiceTable(filteredInvoices, currentPage);
+                const response = await fetch(`/api/tax-invoices?branch=${encodeURIComponent(currentBranch)}`);
+                const rawData = await response.json();
+                allInvoices = Array.isArray(rawData) ? rawData : [];
+                filterInvoices();
             } catch (err) {
                 console.error("Error loading invoices:", err);
+                allInvoices = [];
                 filteredInvoices = [];
                 document.getElementById('invoiceTableBody').innerHTML = `<tr><td colspan="9" style="text-align: center; color: red;">មិនអាចទាញយកទិន្នន័យបានទេ!</td></tr>`;
                 document.getElementById('paginationControls').style.display = 'none';
@@ -376,18 +557,11 @@
             info.innerText = `បង្ហាញទី ${startIdx + 1} ដល់ទី ${endIdx} នៃចំនួនសរុប ${totalItems} វិក្កយបត្រ (ទំព័រទី ${page} / ${totalPages})`;
 
             let html = '';
-
-            // Previous Button
             html += `<button type="button" class="page-btn" onclick="changePage(${page - 1})" ${page === 1 ? 'disabled' : ''}><i class="fa-solid fa-chevron-left"></i> Previous</button>`;
-
-            // Page Number Buttons (1, 2, 3...)
             for (let i = 1; i <= totalPages; i++) {
                 html += `<button type="button" class="page-btn ${i === page ? 'active' : ''}" onclick="changePage(${i})">${i}</button>`;
             }
-
-            // Next Button
             html += `<button type="button" class="page-btn" onclick="changePage(${page + 1})" ${page === totalPages ? 'disabled' : ''}>Next <i class="fa-solid fa-chevron-right"></i></button>`;
-
             buttons.innerHTML = html;
         }
 
@@ -395,7 +569,7 @@
             const tbody = document.getElementById('invoiceTableBody');
             tbody.innerHTML = '';
 
-            document.getElementById('totalInvoiceCount').innerText = `សរុប៖ ${data.length} វិក្កយបត្រ`;
+            document.getElementById('totalInvoiceCount').innerText = `សរុប៖ ${data.length} វិក្កយបត្រ (${currentBranch})`;
 
             let sumTotal = 0;
             data.forEach(inv => {
@@ -403,7 +577,7 @@
             });
 
             if (data.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="9" style="text-align: center;">គ្មានទិន្នន័យវិក្កយបត្រទេ</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="9" style="text-align: center;">គ្មានទិន្នន័យវិក្កយបត្រសម្រាប់សាខា ${currentBranch} ទេ</td></tr>`;
                 document.getElementById('grandTotalSum').innerText = '0.00';
                 renderPagination(0, 1);
                 return;
@@ -434,15 +608,15 @@
                 tr.innerHTML = `
                     <td>${globalIndex + 1}</td>
                     <td>${typeBadge}</td>
-                    <td style="font-weight: bold; color: #1e3c72; cursor: pointer;" onclick="viewAndPrintInvoice(${inv.id})" title="ចុចដើម្បីមើល">${inv.invoice_no || 'N/A'}</td>
+                    <td style="font-weight: bold; color: var(--primary-color); cursor: pointer;" onclick="viewAndPrintInvoice(${inv.id})" title="ចុចដើម្បីមើល">${inv.invoice_no || 'N/A'}</td>
                     <td>${inv.charge_to || '-'}</td>
                     <td>${inv.container_no || '-'}</td>
                     <td>${inv.inv_date || '-'}</td>
                     <td style="text-align: right; font-weight: bold; color: #10b981;">$ ${amount.toFixed(2)}</td>
                     <td style="text-align: center;">${statusBadge}</td>
                     <td style="text-align: center;">
-                        <button class="btn btn-warning" title="កែតម្រូវ" onclick="editInvoice(${inv.id})"><i class="fa-solid fa-pen-to-square"></i></button>
-                        <button class="btn btn-danger" title="លុប" onclick="deleteInvoice(${inv.id})"><i class="fa-solid fa-trash"></i></button>
+                        <button type="button" class="btn btn-warning" title="កែតម្រូវ" onclick="editInvoice(${inv.id})"><i class="fa-solid fa-pen-to-square"></i></button>
+                        <button type="button" class="btn btn-danger" title="លុប" onclick="deleteInvoice(${inv.id})"><i class="fa-solid fa-trash"></i></button>
                     </td>
                 `;
                 tbody.appendChild(tr);
@@ -456,6 +630,9 @@
             const selectedType = document.getElementById('typeFilter').value;
 
             const filtered = allInvoices.filter(inv => {
+                const invBranch = normalizeBranch(inv);
+                if (invBranch !== currentBranch) return false;
+
                 const invoiceNo = inv.invoice_no ? String(inv.invoice_no).toLowerCase() : '';
                 const chargeTo = inv.charge_to ? String(inv.charge_to).toLowerCase() : '';
                 const containerNo = inv.container_no ? String(inv.container_no).toLowerCase() : '';
@@ -476,7 +653,7 @@
         }
 
         function editInvoice(id) {
-            window.location.href = `/billing-cashier.html?edit_id=${id}`;
+            window.location.href = `/billing-cashier.html?edit_id=${id}&branch=${currentBranch}`;
         }
 
         async function viewAndPrintInvoice(id) {
@@ -485,10 +662,12 @@
                 const inv = await response.json();
 
                 if (!inv) {
-                    alert("រកមិនឃើញវិក្កយបត្រនេះទេ!");
+                    showNotice("រកមិនឃើញវិក្កយបត្រនេះទេ!");
                     return;
                 }
 
+                const invBranch = normalizeBranch(inv);
+                const cfg = BRANCH_CONFIG[invBranch] || BRANCH_CONFIG.ANT;
                 const isTax = inv.invoice_type === 'TAX_INVOICE';
                 const items = typeof inv.items === 'string' ? JSON.parse(inv.items) : (inv.items || []);
 
@@ -510,16 +689,20 @@
 
                 const htmlContent = `
                     <div style="font-family:'Kantumruy Pro', sans-serif; color:#000; padding:15px; font-size:12px;">
-                        <div style="text-align:center; margin-bottom:10px;">
-                            <h2 style="margin:0; font-size:18px;">${isTax ? 'វិក្កយបត្រអាករ' : 'វិក្កយបត្រ'}</h2>
-                            <h3 style="margin:2px 0; font-size:14px;">${isTax ? 'TAX INVOICE' : 'INVOICE'}</h3>
-                            <div style="font-weight:600;">ANT DRY PORT CO.,LTD (CAMBODIA) ឯ.ក</div>
-                            ${isTax ? '<div>លេខអត្តសញ្ញាណកម្ម អាកប (VAT-TIN) ៖ K010-902503705</div>' : ''}
-                            <div style="font-size:11px;">អាសយដ្ឋាន ៖ ក្បាលដីលេខ ៤៥០ ផ្លូវបេតុង ភូមិត្រពាំងអញ្ចាញ សង្កាត់ប្រទះឡាង ខណ្ឌកំបូល រាជធានីភ្នំពេញ</div>
+                        <div style="display:flex; align-items:center; gap:14px; margin-bottom:10px;">
+                            <img src="${SHARED_LOGO_SRC}" alt="Shared Company Logo" class="preview-logo">
+                            <div style="flex:1; text-align:center;">
+                                <h2 style="margin:0; font-size:18px;">${isTax ? 'វិក្កយបត្រអាករ' : 'វិក្កយបត្រ'}</h2>
+                                <h3 style="margin:2px 0; font-size:14px;">${isTax ? 'TAX INVOICE' : 'INVOICE'}</h3>
+                                <div style="font-weight:700;">${cfg.nameKh} — ${cfg.nameEn}</div>
+                                ${isTax ? `<div>${cfg.vatTin}</div>` : ''}
+                                <div style="font-size:11px;">${cfg.addressKh}</div>
+                            </div>
                         </div>
                         <div style="border-bottom:2px solid #000; margin-bottom:10px;"></div>
                         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
                             <div>
+                                <div><strong>សាខា / Branch:</strong> ${cfg.shortLabel}</div>
                                 <div><strong>Charge To:</strong> ${inv.charge_to || ''}</div>
                                 <div><strong>Seal No:</strong> ${inv.seal_no || ''}</div>
                                 <div><strong>អាសយដ្ឋាន:</strong> ${inv.address || ''}</div>
@@ -581,7 +764,7 @@
                 document.getElementById('invoiceModal').style.display = 'flex';
             } catch (err) {
                 console.error("Error fetching invoice details:", err);
-                alert("មិនអាចទាញយកព័ត៌មានវិក្កយបត្រនេះបានទេ!");
+                showNotice("មិនអាចទាញយកព័ត៌មានវិក្កយបត្រនេះបានទេ!");
             }
         }
 
@@ -590,24 +773,28 @@
         }
 
         async function deleteInvoice(id) {
-            if (!confirm("តើអ្នកពិតជាចង់លុបវិក្កយបត្រនេះមែនទេ?")) return;
+            if (!askConfirm("តើអ្នកពិតជាចង់លុបវិក្កយបត្រនេះមែនទេ?")) return;
 
             try {
                 const response = await fetch(`/api/tax-invoices/${id}`, { method: 'DELETE' });
                 const result = await response.json();
                 if (result.success) {
-                    alert('✅ ' + result.message);
+                    showNotice('✅ ' + result.message);
                     loadInvoices();
                 } else {
-                    alert('❌ បរាជ័យ៖ ' + result.error);
+                    showNotice('❌ បរាជ័យ៖ ' + result.error);
                 }
             } catch (err) {
                 console.error("Error deleting invoice:", err);
-                alert('❌ មានបញ្ហាក្នុងការភ្ជាប់ទៅកាន់ Server');
+                showNotice('❌ មានបញ្ហាក្នុងការភ្ជាប់ទៅកាន់ Server');
             }
         }
 
-        document.addEventListener('DOMContentLoaded', loadInvoices);
+        document.addEventListener('DOMContentLoaded', () => {
+            currentBranch = getInitialBranch();
+            applyBranchTheme(currentBranch);
+            loadInvoices();
+        });
     </script>
 </body>
 </html>
