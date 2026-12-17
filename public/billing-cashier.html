@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ប្រព័ន្ធគ្រប់គ្រងវិក្កយបត្រ - ANT Dry Port & BWH</title>
+    <title>ប្រព័ន្ធគ្រប់គ្រងវិក្កយបត្រ - ANT & ANT1 Dry Port</title>
     <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -36,6 +36,36 @@
             max-width: 1200px;
             margin: 20px auto;
             padding: 0 15px;
+        }
+
+        .entity-bar {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .entity-btn {
+            background: #e2e8f0;
+            color: #1e293b;
+            border: 1px solid #cbd5e1;
+            padding: 7px 18px;
+            border-radius: 999px;
+            cursor: pointer;
+            font-family: 'Kantumruy Pro', sans-serif;
+            font-weight: 700;
+            font-size: 13px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .entity-btn.active {
+            background: #0f172a;
+            color: #ffffff;
+            border-color: #0f172a;
         }
 
         .tab-bar {
@@ -73,25 +103,6 @@
             margin: 0 auto 20px auto;
             flex-wrap: wrap;
             gap: 10px;
-        }
-
-        .action-left {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        .branch-select {
-            padding: 7px 12px;
-            border: 1px solid #94a3b8;
-            border-radius: 6px;
-            font-family: 'Kantumruy Pro', sans-serif;
-            font-weight: 700;
-            font-size: 13px;
-            background: #ffffff;
-            color: var(--primary-color);
-            cursor: pointer;
         }
 
         .action-buttons-group {
@@ -371,7 +382,7 @@
 
     <header class="no-print">
         <div class="header-title">
-            <h1 style="margin:0; font-size: 18px;">ប្រព័ន្ធគ្រប់គ្រងវិក្កយបត្រ - ANT Dry Port & BWH</h1>
+            <h1 id="headerTitleText" style="margin:0; font-size: 18px;">ប្រព័ន្ធគ្រប់គ្រងវិក្កយបត្រ - ANT Dry Port</h1>
         </div>
         <div>
             <a href="/" style="color: white; text-decoration: none; font-weight: 600;"><i class="fa-solid fa-house"></i> ទំព័រដើម</a>
@@ -379,6 +390,16 @@
     </header>
 
     <div class="container">
+
+        <!-- ជម្រើសបែងចែក ANT និង ANT1 (រក្សាទុកដាច់ពីគ្នា) -->
+        <div class="entity-bar no-print">
+            <button type="button" class="entity-btn active" id="btnEntityANT" onclick="switchEntity('ANT')">
+                <i class="fa-solid fa-building"></i> ANT
+            </button>
+            <button type="button" class="entity-btn" id="btnEntityANT1" onclick="switchEntity('ANT1')">
+                <i class="fa-solid fa-building"></i> ANT1
+            </button>
+        </div>
         
         <div class="tab-bar no-print">
             <button class="tab-btn active" id="btnTab0" onclick="switchTab(0)"><i class="fa-solid fa-file-invoice-dollar"></i> វិក្កយបត្រអាករ (Tax Invoice)</button>
@@ -387,17 +408,11 @@
         </div>
 
         <div class="action-bar no-print">
-            <div class="action-left">
-                <h3 id="modeTitle" style="margin:0;">ទម្រង់វិក្កយបត្រអាករ (TAX INVOICE)</h3>
-                <select id="branchSelect" class="branch-select" onchange="switchBranch(this.value)" title="ជ្រើសរើសសាខា">
-                    <option value="ANT">សាខា៖ ANT</option>
-                    <option value="BWH">សាខា៖ BWH</option>
-                </select>
-            </div>
+            <h3 id="modeTitle">ទម្រង់វិក្កយបត្រអាករ (TAX INVOICE) - ANT</h3>
             <div class="action-buttons-group">
                 <button class="btn-add-row" onclick="addRow()"><i class="fa-solid fa-plus"></i> បន្ថែមជួរ</button>
                 <button class="btn-success" id="saveBtn" onclick="saveInvoiceToDB()"><i class="fa-solid fa-cloud-arrow-up"></i> រក្សាទុក</button>
-                <a href="/invoice-list.html" class="btn-primary" style="background: #8b5cf6; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; padding: 8px 14px; border-radius: 6px; font-size: 13px;"><i class="fa-solid fa-list-check"></i> បញ្ជីវិក្កយបត្រ</a>
+                <a id="invoiceListLink" href="/invoice-list.html?entity=ANT" class="btn-primary" style="background: #8b5cf6; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; padding: 8px 14px; border-radius: 6px; font-size: 13px;"><i class="fa-solid fa-list-check"></i> បញ្ជីវិក្កយបត្រ</a>
                 <button class="btn-primary" onclick="window.print()"><i class="fa-solid fa-print"></i> បោះពុម្ព</button>
             </div>
         </div>
@@ -405,13 +420,13 @@
         <div class="invoice-box" id="invoiceBox">
             
             <div class="invoice-title-container" id="companyHeaderContainer">
-                <img src="logo.jpg" alt="Branch Logo" class="invoice-logo" id="antLogoImg">
+                <img src="logo.jpg" alt="ANT Logo" class="invoice-logo" id="antLogoImg">
                 <div class="invoice-header-text" id="companyHeaderText">
-                    <h2 id="headerTitleKh" style="font-size: 16px; margin: 0;">អេ អេន ធី ដ្រាយ ផត</h2>
-                    <div id="headerCompanyEn" class="company-name" style="margin-top: 4px;">ANT DRY PORT (CAMBODIA) CO.,LTD</div>
-                    <div id="headerAddressKh" class="address-text">អាសយដ្ឋាន ៖ ក្បាលដីលេខ ៤៥៦ ផ្លូវបេតុង ភូមិត្រពាំងអារក្ស សង្កាត់ឪឡោក ខណ្ឌកំបូល រាជធានីភ្នំពេញ</div>
-                    <div id="headerAddressEn" class="address-text">Kbal Di Leak 456, Beton Street, Phum Trapeang Arak, Sangkat Ou Lok, Khan Kambol, Phnom Penh</div>
-                    <div id="headerContact" class="address-text" style="margin-top: 2px;">Tel: (+855) 10 79 7777 | Email: antdryport@gmail.com</div>
+                    <h2 id="companyKhTitle" style="font-size: 16px; margin: 0;">អេ អេន ធី ដ្រាយ ផត</h2>
+                    <div class="company-name" id="companyEnTitle" style="margin-top: 4px;">ANT DRY PORT (CAMBODIA) CO.,LTD</div>
+                    <div class="address-text" id="companyAddressKh">អាសយដ្ឋាន ៖ ក្បាលដីលេខ ៤៥៦ ផ្លូវបេតុង ភូមិត្រពាំងអារក្ស សង្កាត់ឪឡោក ខណ្ឌកំបូល រាជធានីភ្នំពេញ</div>
+                    <div class="address-text" id="companyAddressEn">Kbal Di Leak 456, Beton Street, Phum Trapeang Arak, Sangkat Ou Lok, Khan Kambol, Phnom Penh</div>
+                    <div class="address-text" id="companyContact" style="margin-top: 2px;">Tel: (+855) 10 79 7777 | Email: antdryport@gmail.com</div>
                     <div id="vatTinSection" style="margin-top: 2px;">លេខអត្តសញ្ញាណកម្ម អាកប (VAT-TIN) ៖ K010-902503705</div>
                 </div>
             </div>
@@ -433,10 +448,12 @@
                         <span class="info-label">Company name/Customer:</span>
                         <span class="info-value"><input type="text" id="sealNo" value=""></span>
                     </div>
+                    <!-- អាស័យដ្ឋាន (ខ្មែរ) -->
                     <div class="info-row">
                         <span class="info-label">អាស័យដ្ឋាន:</span>
                         <span class="info-value"><input type="text" id="addressKh" value=""></span>
                     </div>
+                    <!-- Address (អង់គ្លេស) -->
                     <div class="info-row">
                         <span class="info-label">Address:</span>
                         <span class="info-value"><input type="text" id="addressEn" value=""></span>
@@ -445,6 +462,7 @@
                         <span class="info-label">Tel/Email:</span>
                         <span class="info-value"><input type="text" id="remark" value=""></span>
                     </div>
+                    <!-- បានដូរទីតាំងពី Container No មក លេខអត្តសញ្ញាណកម្ម អាកប(VAT-TIN) នៅទីនេះ -->
                     <div class="info-row">
                         <span class="info-label" id="vatTinLabel">លេខអត្តសញ្ញាណកម្ម អាកប(VAT-TIN):</span>
                         <span class="info-value"><input type="text" id="containerNo" value=""></span>
@@ -468,6 +486,7 @@
                         <span class="info-label">Truck No In:</span>
                         <span class="info-value"><input type="text" id="truckIn" value=""></span>
                     </div>
+                    <!-- បានដូរទីតាំងពី លេខអត្តសញ្ញាណកម្ម អាកប(VAT-TIN) មក Container No នៅទីនេះ -->
                     <div class="info-row">
                         <span class="info-label">Container No:</span>
                         <span class="info-value"><input type="text" id="owner" value=""></span>
@@ -541,36 +560,34 @@
     </div>
 
     <script>
-        let isManualVAT = false;
-        let currentTab = 0; 
-        let currentBranch = 'ANT';
-        let isEditMode = false;
-        let editInvoiceId = null;
-
-        const BRANCH_CONFIG = {
+        const COMPANY_PROFILES = {
             ANT: {
                 code: 'ANT',
-                logo: 'logo.jpg',
-                titleKh: 'អេ អេន ធី ដ្រាយ ផត',
-                companyEn: 'ANT DRY PORT (CAMBODIA) CO.,LTD',
+                label: 'ANT',
+                khName: 'អេ អេន ធី ដ្រាយ ផត',
+                enName: 'ANT DRY PORT (CAMBODIA) CO.,LTD',
                 addressKh: 'អាសយដ្ឋាន ៖ ក្បាលដីលេខ ៤៥៦ ផ្លូវបេតុង ភូមិត្រពាំងអារក្ស សង្កាត់ឪឡោក ខណ្ឌកំបូល រាជធានីភ្នំពេញ',
                 addressEn: 'Kbal Di Leak 456, Beton Street, Phum Trapeang Arak, Sangkat Ou Lok, Khan Kambol, Phnom Penh',
                 contact: 'Tel: (+855) 10 79 7777 | Email: antdryport@gmail.com',
-                vatTin: 'លេខអត្តសញ្ញាណកម្ម អាកប (VAT-TIN) ៖ K010-902503705',
-                defaultPrefix: 'INV-ANT-'
+                vatTin: 'K010-902503705'
             },
-            BWH: {
-                code: 'BWH',
-                logo: 'logo.jpg',
-                titleKh: 'សាខា ឃ្លាំងទំនិញ BWH',
-                companyEn: 'BWH WAREHOUSE BRANCH',
-                addressKh: 'អាសយដ្ឋាន ៖ សាខា BWH រាជធានីភ្នំពេញ',
-                addressEn: 'BWH Branch, Phnom Penh, Cambodia',
-                contact: 'Tel: (+855) 10 79 7777 | Email: bwh@antdryport.com',
-                vatTin: 'លេខអត្តសញ្ញាណកម្ម អាកប (VAT-TIN) ៖ K010-902503705',
-                defaultPrefix: 'INV-BWH-'
+            ANT1: {
+                code: 'ANT1',
+                label: 'ANT1',
+                khName: 'អេ អេន ធី ដ្រាយ ផត',
+                enName: 'ANT DRY PORT (CAMBODIA) CO.,LTD',
+                addressKh: 'អាសយដ្ឋាន ៖ ក្បាលដីលេខ ៤៥៦ ផ្លូវបេតុង ភូមិត្រពាំងអារក្ស សង្កាត់ឪឡោក ខណ្ឌកំបូល រាជធានីភ្នំពេញ',
+                addressEn: 'Kbal Di Leak 456, Beton Street, Phum Trapeang Arak, Sangkat Ou Lok, Khan Kambol, Phnom Penh',
+                contact: 'Tel: (+855) 10 79 7777 | Email: antdryport@gmail.com',
+                vatTin: 'K010-902503705'
             }
         };
+
+        let isManualVAT = false;
+        let currentTab = 0; 
+        let currentEntity = 'ANT';
+        let isEditMode = false;
+        let editInvoiceId = null;
 
         const descriptionOptions = [
             "Inbound", "bonded storage charge", "Showroom Storage", "Lolo", "Forklift",
@@ -598,28 +615,23 @@
             return `${month}/${day}/${year} ${hours}:${minutes} ${ampm}`;
         }
 
-        function switchBranch(branchCode, updateInvoiceNo = false) {
-            currentBranch = BRANCH_CONFIG[branchCode] ? branchCode : 'ANT';
-            const selectEl = document.getElementById('branchSelect');
-            if (selectEl) selectEl.value = currentBranch;
+        function switchEntity(entityCode) {
+            currentEntity = entityCode === 'ANT1' ? 'ANT1' : 'ANT';
+            const profile = COMPANY_PROFILES[currentEntity];
 
-            const cfg = BRANCH_CONFIG[currentBranch];
-            document.getElementById('antLogoImg').src = cfg.logo;
-            document.getElementById('headerTitleKh').innerText = cfg.titleKh;
-            document.getElementById('headerCompanyEn').innerText = cfg.companyEn;
-            document.getElementById('headerAddressKh').innerText = cfg.addressKh;
-            document.getElementById('headerAddressEn').innerText = cfg.addressEn;
-            document.getElementById('headerContact').innerText = cfg.contact;
-            document.getElementById('vatTinSection').innerText = cfg.vatTin;
+            document.getElementById('btnEntityANT').classList.toggle('active', currentEntity === 'ANT');
+            document.getElementById('btnEntityANT1').classList.toggle('active', currentEntity === 'ANT1');
 
-            if (!isEditMode && updateInvoiceNo) {
-                const invNoInput = document.getElementById('invoiceNo');
-                const currentVal = invNoInput.value.trim();
-                if (!currentVal || currentVal.startsWith('INV-2026-') || currentVal.startsWith('INV-ANT-') || currentVal.startsWith('INV-BWH-')) {
-                    const suffix = currentVal.replace(/^INV-(2026-|ANT-|BWH-)/i, '') || '001';
-                    invNoInput.value = `${cfg.defaultPrefix}${suffix}`;
-                }
-            }
+            document.getElementById('headerTitleText').innerText = `ប្រព័ន្ធគ្រប់គ្រងវិក្កយបត្រ - ${profile.label} Dry Port`;
+            document.getElementById('companyKhTitle').innerText = profile.khName;
+            document.getElementById('companyEnTitle').innerText = profile.enName;
+            document.getElementById('companyAddressKh').innerText = profile.addressKh;
+            document.getElementById('companyAddressEn').innerText = profile.addressEn;
+            document.getElementById('companyContact').innerText = profile.contact;
+            document.getElementById('vatTinSection').innerText = `លេខអត្តសញ្ញាណកម្ម អាកប (VAT-TIN) ៖ ${profile.vatTin}`;
+            document.getElementById('invoiceListLink').href = `/invoice-list.html?entity=${currentEntity}`;
+
+            updateTabUI();
         }
 
         function switchTab(tabIndex) {
@@ -649,8 +661,9 @@
             const antLogoImg = document.getElementById('antLogoImg');
             const companyHeaderText = document.getElementById('companyHeaderText');
             const headerDivider = document.getElementById('headerDivider');
+            const entityLabel = COMPANY_PROFILES[currentEntity]?.label || 'ANT';
 
-            if (currentTab === 0) {
+            if (currentTab === 0) { // Tax Invoice
                 companyHeaderContainer.style.display = "flex";
                 antLogoImg.style.display = "block";
                 companyHeaderText.style.display = "block";
@@ -663,11 +676,11 @@
                 
                 vatLabelCell.style.display = "";
                 vatInputCell.style.display = "";
-                modeTitle.innerText = "ទម្រង់វិក្កយបត្រអាករ (TAX INVOICE)";
+                modeTitle.innerText = `ទម្រង់វិក្កយបត្រអាករ (TAX INVOICE) - ${entityLabel}`;
                 
                 invoiceNoLabel.innerText = "Tax Invoice No:";
                 vatTinLabel.innerText = "លេខអត្តសញ្ញាណកម្ម អាកប(VAT-TIN):";
-            } else if (currentTab === 1) {
+            } else if (currentTab === 1) { // Commercial Invoice
                 companyHeaderContainer.style.display = "flex";
                 antLogoImg.style.display = "block";
                 companyHeaderText.style.display = "block";
@@ -682,11 +695,11 @@
                 vatInputCell.style.display = "none";
                 vatInput.value = "0.00";
                 isManualVAT = false;
-                modeTitle.innerText = "ទម្រង់វិក្កយបត្រធម្មតា (COMMERCIAL INVOICE)";
+                modeTitle.innerText = `ទម្រង់វិក្កយបត្រធម្មតា (COMMERCIAL INVOICE) - ${entityLabel}`;
                 
                 invoiceNoLabel.innerText = "Invoice No:";
                 vatTinLabel.innerText = "Container No:";
-            } else if (currentTab === 2) {
+            } else if (currentTab === 2) { // Debit Note
                 companyHeaderContainer.style.display = "none";
                 antLogoImg.style.display = "none";
                 companyHeaderText.style.display = "none";
@@ -700,7 +713,7 @@
                 vatInputCell.style.display = "none";
                 vatInput.value = "0.00";
                 isManualVAT = false;
-                modeTitle.innerText = "ទម្រង់ DEBIT NOTE";
+                modeTitle.innerText = `ទម្រង់ DEBIT NOTE - ${entityLabel}`;
                 
                 invoiceNoLabel.innerText = "Debit Note No:";
                 vatTinLabel.innerText = "Container No:";
@@ -806,11 +819,9 @@
             if (currentTab === 1) invTypeStr = 'COMMERCIAL_INVOICE';
             if (currentTab === 2) invTypeStr = 'DEBIT_NOTE';
 
-            const selectedBranch = document.getElementById('branchSelect').value || 'ANT';
-
             const invoiceData = {
-                branch: selectedBranch,
-                branch_code: selectedBranch,
+                entity_code: currentEntity,
+                branch_code: currentEntity,
                 invoice_type: invTypeStr,
                 invoice_no: document.getElementById('invoiceNo').value,
                 charge_to: document.getElementById('chargeTo').value,
@@ -858,7 +869,7 @@
                 const result = await response.json();
                 if (response.ok && result.success) {
                     alert('💾 ' + (result.message || 'បានរក្សាទុកដោយជោគជ័យ'));
-                    window.location.href = '/invoice-list.html';
+                    window.location.href = `/invoice-list.html?entity=${currentEntity}`;
                 } else {
                     alert('❌ បរាជ័យ៖ ' + (result.error || 'មានបញ្ហាក្នុងការរក្សាទុក'));
                 }
@@ -878,8 +889,13 @@
                     return;
                 }
 
-                const savedBranch = (inv.branch || inv.branch_code || 'ANT').toUpperCase();
-                switchBranch(savedBranch, false);
+                const rawEntity = (inv.entity_code || inv.branch_code || inv.company_code || inv.entity || '').toString().trim().toUpperCase();
+                const invNo = (inv.invoice_no || '').toString().trim().toUpperCase();
+                if (rawEntity === 'ANT1' || invNo.startsWith('ANT1-') || invNo.startsWith('ANT1/')) {
+                    switchEntity('ANT1');
+                } else {
+                    switchEntity('ANT');
+                }
 
                 if (inv.invoice_type === 'COMMERCIAL_INVOICE') {
                     currentTab = 1;
@@ -992,8 +1008,10 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             const urlParams = new URLSearchParams(window.location.search);
+            const initialEntity = (urlParams.get('entity') || urlParams.get('branch') || 'ANT').toUpperCase();
+            switchEntity(initialEntity === 'ANT1' ? 'ANT1' : 'ANT');
+
             editInvoiceId = urlParams.get('edit_id');
-            const queryBranch = (urlParams.get('branch') || 'ANT').toUpperCase();
 
             if (editInvoiceId) {
                 isEditMode = true;
@@ -1003,7 +1021,6 @@
                 
                 fetchInvoiceForEdit(editInvoiceId);
             } else {
-                switchBranch(queryBranch, false);
                 document.getElementById('invDate').value = getCurrentDateTime();
                 addRow("Gate Fee", "40HC", "Full", 5.00, 1, 0);
             }
